@@ -28,6 +28,7 @@ type PushCommand struct {
 	Branch             string
 	UseLocalBranchName bool
 	Tag                string
+	SkipEmpty          bool
 }
 
 type PushResult struct {
@@ -151,7 +152,7 @@ func (cmd *PushCommand) Run() error {
 	pushResults := []*PushResult{}
 
 	for _, source := range sources {
-		pushResult, err := source.Push(client, cmd.Wait, cmd.Branch, cmd.Tag)
+		pushResult, err := source.Push(client, cmd.Wait, cmd.Branch, cmd.Tag, cmd.SkipEmpty)
 		if err != nil {
 			return err
 		}
@@ -169,13 +170,16 @@ func (cmd *PushCommand) Run() error {
 		}
 	}
 	for _, pushResult := range pushResults {
+		if len(pushResult.UploadIDs) == 0 {
+			continue
+		}
 		CreateUploadBatch(client, true, pushResult.UploadIDs, pushResult.Branch, pushResult.ProjectID, cmd.Cleanup)
 	}
 
 	return nil
 }
 
-func (source *Source) Push(client *phrase.APIClient, waitForResults bool, branch string, tag string) (*PushResult, error) {
+func (source *Source) Push(client *phrase.APIClient, waitForResults bool, branch string, tag string, skipEmpty bool) (*PushResult, error) {
 	localeFiles, err := source.LocaleFiles()
 	if err != nil {
 		return nil, err
@@ -192,6 +196,17 @@ func (source *Source) Push(client *phrase.APIClient, waitForResults bool, branch
 	}
 
 	for _, localeFile := range localeFiles {
+		if skipEmpty {
+			info, err := os.Stat(localeFile.Path)
+			if err != nil {
+				return nil, err
+			}
+			if info.Size() == 0 {
+				print.NonBatchPrintf("Skipping %s (empty file)\n", localeFile.RelPath())
+				continue
+			}
+		}
+
 		print.NonBatchPrintf("Uploading %s... ", localeFile.RelPath())
 
 		if localeFile.shouldCreateLocale(source, branch) {

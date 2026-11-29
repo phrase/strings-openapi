@@ -24,6 +24,7 @@ func initPush() {
 				Branch:             params.GetString("branch"),
 				UseLocalBranchName: params.GetBool("use-local-branch-name"),
 				Tag:                params.GetString("tag"),
+				SkipEmpty:          params.GetBool("skip-empty"),
 			}
 			err := cmdPush.Run()
 			if err != nil {
@@ -38,5 +39,6 @@ func initPush() {
 	AddFlag(pushCmd, "string", "branch", "b", "branch", false)
 	AddFlag(pushCmd, "bool", "use-local-branch-name", "", "push from the branch with the name of your currently checked out branch (git or mercurial)", false)
 	AddFlag(pushCmd, "string", "tag", "", "Tag uploaded keys", false)
+	AddFlag(pushCmd, "bool", "skip-empty", "", "Skip files that are empty (0 bytes)", false)
 	params.BindPFlags(pushCmd.Flags())
 }
