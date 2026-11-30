@@ -121,8 +121,8 @@ func ContainsFilePathPlaceholder(s string) bool {
 }
 
 // TagFromFilePath turns a path relative to the working directory into a tag:
-// extension removed, path separators replaced by "_"
-// (Auth/Login/Widget.json becomes Auth_Login_Widget).
+// extension removed, path separators replaced by "__"
+// (Auth/Login/Widget.json becomes Auth__Login__Widget).
 func TagFromFilePath(filePath string) (string, error) {
 	currentDir, err := os.Getwd()
 	if err != nil {
@@ -135,13 +135,13 @@ func TagFromFilePath(filePath string) (string, error) {
 	}
 
 	relativePath = strings.TrimSuffix(relativePath, filepath.Ext(relativePath))
-	return strings.ReplaceAll(filepath.ToSlash(relativePath), "/", "_"), nil
+	return strings.ReplaceAll(filepath.ToSlash(relativePath), "/", "__"), nil
 }
 
 // FilePathFromTag is the inverse of TagFromFilePath, without the extension.
-// ponytail: lossy for folder or file names containing "_".
+// ponytail: lossy for names containing "__" or ending/starting with "_" next to a separator.
 func FilePathFromTag(tag string) string {
-	return strings.ReplaceAll(tag, "_", "/")
+	return strings.ReplaceAll(tag, "__", "/")
 }
 
 // ResolveTags replaces <file_path> in a tags param with the tag derived from filePath.

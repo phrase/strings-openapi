@@ -153,8 +153,8 @@ func TestResolveTags(t *testing.T) {
 	path := filepath.Join(currentDir, "Auth", "Login", "Widget.json")
 
 	tests := map[string]string{
-		"<file_path>":        "Auth_Login_Widget",
-		"shared,<file_path>": "shared,Auth_Login_Widget",
+		"<file_path>":        "Auth__Login__Widget",
+		"shared,<file_path>": "shared,Auth__Login__Widget",
 		"plain":              "plain",
 		"":                   "",
 	}
@@ -175,7 +175,7 @@ func TestResolveTags(t *testing.T) {
 }
 
 func TestFilePathFromTag(t *testing.T) {
-	if got := FilePathFromTag("Auth_Login_Widget"); got != "Auth/Login/Widget" {
+	if got := FilePathFromTag("Auth__Login__Widget_Item"); got != "Auth/Login/Widget_Item" {
 		t.Errorf("FilePathFromTag = %q", got)
 	}
 }
