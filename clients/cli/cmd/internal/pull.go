@@ -98,6 +98,10 @@ func (cmd *PullCommand) Run(config *phrase.Config) error {
 			return fmt.Errorf("Could not find any locales for project %q", target.ProjectID)
 		}
 		target.RemoteLocales = val
+
+		if err := target.expandWildcardTags(client); err != nil {
+			return err
+		}
 	}
 
 	var cache *DownloadCache

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/antihax/optional"
 	"github.com/phrase/phrase-cli/cmd/internal/paths"
 	"github.com/phrase/phrase-cli/cmd/internal/placeholders"
 	"github.com/phrase/phrase-cli/cmd/internal/shared"
@@ -208,4 +209,26 @@ func TargetsFromConfig(config phrase.Config) (Targets, error) {
 	}
 
 	return validTargets, nil
+}
+
+// expandWildcardTags replaces tags: "*" by all tags of the project. It needs a
+// <tag> or <file_path> placeholder in the file pattern to know where to write each tag.
+func (target *Target) expandWildcardTags(client *phrase.APIClient) error {
+	if target.Params == nil || strings.TrimSpace(target.Params.Tags.Value()) != "*" {
+		return nil
+	}
+	if !placeholders.ContainsTagPlaceholder(target.File) && !placeholders.ContainsFilePathPlaceholder(target.File) {
+		return fmt.Errorf("tags: \"*\" requires a <tag> or <file_path> placeholder in the file pattern %q", target.File)
+	}
+
+	names, err := RemoteTagNames(client, target.ProjectID, target.GetBranch())
+	if err != nil {
+		return err
+	}
+	if len(names) == 0 {
+		return fmt.Errorf("could not find any tags for project %q", target.ProjectID)
+	}
+
+	target.Params.Tags = optional.NewString(strings.Join(names, ","))
+	return nil
 }
