@@ -38,6 +38,6 @@ func initPull() {
 	AddFlag(pullCmd, "bool", "async", "a", "use asynchronous locale downloads (recommended for large number of keys)", false)
 	AddFlag(pullCmd, "bool", "cache", "", "cache ETags locally to skip unchanged downloads (sync mode only)", false)
 	AddFlag(pullCmd, "bool", "parallel", "p", "download locale files in parallel (default 8 concurrent requests, see --concurrency)", false)
-	AddFlag(pullCmd, "int", "concurrency", "", "number of concurrent downloads when using --parallel (default 8)", false)
+	AddFlag(pullCmd, "int", "concurrency", "", "number of concurrent downloads when using --parallel (default 8); values above your concurrency limit lead to 429 responses, which are retried with backoff", false)
 	params.BindPFlags(pullCmd.Flags())
 }
