@@ -86,7 +86,7 @@ func containsDuplicatePlaceholders(target *Target) error {
 }
 
 func containsAmbiguousLocaleInformation(target *Target) error {
-	if target.GetLocaleID() == "" && !placeholders.ContainsLocalePlaceholder(target.File) {
+	if target.GetLocaleID() == "" && !placeholders.ContainsLocalePlaceholder(target.File) && !target.tagsCarryLocale() {
 		// need more locale information
 		return fmt.Errorf("Could not find any locale information. Please specify a 'locale_id' in your params or provide a placeholder (<locale_code|locale_name>)")
 	} else if target.GetLocaleID() != "" && placeholders.ContainsLocalePlaceholder(target.File) {
@@ -123,7 +123,7 @@ func (target *Target) ReplacePlaceholders(localeFile *LocaleFile) (string, error
 	path := strings.Replace(absPath, "<locale_name>", ApplyLocaleMapping(target.LocaleMapping, localeFile.Name), -1)
 	path = strings.Replace(path, "<locale_code>", localeFile.Code, -1)
 	path = strings.Replace(path, "<tag>", localeFile.Tag, -1)
-	path = strings.Replace(path, "<file_path>", placeholders.FilePathFromTag(localeFile.Tag), -1)
+	path = strings.Replace(path, "<file_path>", placeholders.FilePathFromTag(localeFile.Tag, ApplyLocaleMapping(target.LocaleMapping, localeFile.Name), localeFile.Code), -1)
 
 	return path, nil
 }
@@ -231,4 +231,18 @@ func (target *Target) expandWildcardTags(client *phrase.APIClient) error {
 
 	target.Params.Tags = optional.NewString(strings.Join(names, ","))
 	return nil
+}
+
+// tagsCarryLocale reports whether <file_path> tags encode the locale, so the
+// locale does not need its own placeholder in the file pattern.
+func (target *Target) tagsCarryLocale() bool {
+	if !placeholders.ContainsFilePathPlaceholder(target.File) {
+		return false
+	}
+	for _, tag := range target.GetTags() {
+		if placeholders.ContainsLocaleToken(tag) {
+			return true
+		}
+	}
+	return false
 }

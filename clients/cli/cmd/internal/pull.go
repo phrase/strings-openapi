@@ -352,7 +352,7 @@ func (target *Target) buildDownloadOpts(localeFile *LocaleFile) (phrase.LocaleDo
 		}
 		opts.TranslationKeyPrefix = translationKeyPrefix
 
-		resolvedTags, err := placeholders.ResolveTags(opts.Tags, localeFile.Path)
+		resolvedTags, err := placeholders.ResolveTags(opts.Tags, localeFile.Path, target.File)
 		if err != nil {
 			return opts, err
 		}
@@ -557,7 +557,7 @@ func (target *Target) LocaleFiles() (LocaleFiles, error) {
 		}
 
 		files = append(files, localeFiles...)
-	} else if placeholders.ContainsLocalePlaceholder(target.File) {
+	} else if placeholders.ContainsLocalePlaceholder(target.File) || target.tagsCarryLocale() {
 		// multiple locales were requested
 		for _, remoteLocale := range target.RemoteLocales {
 			localesFiles, err := target.createLocaleFiles(remoteLocale)
@@ -580,6 +580,11 @@ func (target *Target) createLocaleFiles(remoteLocale *phrase.Locale) (LocaleFile
 	tags := target.GetTags()
 	if len(tags) > 0 && (placeholders.ContainsTagPlaceholder(target.File) || placeholders.ContainsFilePathPlaceholder(target.File)) {
 		for _, tag := range tags {
+			if target.GetLocaleID() == "" && placeholders.ContainsFilePathPlaceholder(target.File) && !placeholders.ContainsLocaleToken(tag) {
+				// without a locale in the tag every locale would write the same file
+				print.Warn("Skipping tag %q: it has no %s/%s part and no locale_id is set", tag, placeholders.LocaleNameToken, placeholders.LocaleCodeToken)
+				continue
+			}
 			localeFile, err := createLocaleFile(target, remoteLocale, tag)
 			if err != nil {
 				return nil, err

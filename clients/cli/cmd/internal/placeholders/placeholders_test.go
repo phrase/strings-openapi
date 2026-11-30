@@ -159,7 +159,7 @@ func TestResolveTags(t *testing.T) {
 		"":                   "",
 	}
 	for input, expected := range tests {
-		got, err := ResolveTags(optional.NewString(input), path)
+		got, err := ResolveTags(optional.NewString(input), path, "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -168,14 +168,43 @@ func TestResolveTags(t *testing.T) {
 		}
 	}
 
-	unset, err := ResolveTags(optional.EmptyString(), path)
+	unset, err := ResolveTags(optional.EmptyString(), path, "")
 	if err != nil || unset.IsSet() {
 		t.Errorf("unset tags must stay unset, got %v, %v", unset, err)
 	}
 }
 
 func TestFilePathFromTag(t *testing.T) {
-	if got := FilePathFromTag("Auth__Login__Widget_Item"); got != "Auth/Login/Widget_Item" {
+	if got := FilePathFromTag("Auth__Login__Widget_Item", "en", "en"); got != "Auth/Login/Widget_Item" {
 		t.Errorf("FilePathFromTag = %q", got)
+	}
+}
+
+func TestTagWithLocaleRoundTrip(t *testing.T) {
+	currentDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pattern := "./Modules/**/Strings/<locale_name>.lproj/*.strings"
+	tests := map[string]string{
+		"Modules/Auth/Passkey/Strings/en.lproj/Passkey.strings": "Modules__Auth__Passkey__Strings__LOCALE_NAME.lproj__Passkey",
+		"Modules/Auth/Strings/de.lproj/Passkey.strings":         "Modules__Auth__Strings__LOCALE_NAME.lproj__Passkey",
+	}
+	for relative, expectedTag := range tests {
+		tag, err := TagFromFilePath(filepath.Join(currentDir, relative), pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tag != expectedTag {
+			t.Errorf("tag = %q, want %q", tag, expectedTag)
+		}
+		if got := FilePathFromTag(tag, "en", "en") + ".strings"; !ContainsLocaleToken(tag) || got != "Modules/Auth/Passkey/Strings/en.lproj/Passkey.strings" && got != "Modules/Auth/Strings/en.lproj/Passkey.strings" {
+			t.Errorf("round trip = %q", got)
+		}
+	}
+
+	codeTag, err := TagFromFilePath(filepath.Join(currentDir, "res/values-fr/strings.xml"), "res/values-<locale_code>/strings.xml")
+	if err != nil || codeTag != "res__values-LOCALE_CODE__strings" {
+		t.Errorf("code tag = %q, %v", codeTag, err)
 	}
 }

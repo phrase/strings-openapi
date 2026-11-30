@@ -72,3 +72,35 @@ func TestExpandWildcardTags(t *testing.T) {
 		t.Error("expected error for * without placeholder")
 	}
 }
+
+func TestLocaleFilesFromLocaleTokenTags(t *testing.T) {
+	params := &PullParams{}
+	params.Tags = optional.NewString("Mod__Strings__LOCALE_NAME.lproj__Passkey,Mod__NoLocale")
+	target := &Target{
+		File:          "./<file_path>.strings",
+		ProjectID:     "proj1",
+		Params:        params,
+		RemoteLocales: []*phrase.Locale{{Id: "1", Name: "en", Code: "en"}, {Id: "2", Name: "de", Code: "de"}},
+	}
+
+	if err := containsAmbiguousLocaleInformation(target); err != nil {
+		t.Fatalf("locale information must come from the tag: %v", err)
+	}
+
+	files, err := target.LocaleFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 2 {
+		t.Fatalf("got %d files, want 2 (tag without locale part is skipped)", len(files))
+	}
+	for i, locale := range []string{"en", "de"} {
+		want := "Mod/Strings/" + locale + ".lproj/Passkey.strings"
+		if got := files[i].RelPath(); got != want {
+			t.Errorf("path = %q, want %q", got, want)
+		}
+		if files[i].Tag != "Mod__Strings__LOCALE_NAME.lproj__Passkey" {
+			t.Errorf("tag filter = %q", files[i].Tag)
+		}
+	}
+}

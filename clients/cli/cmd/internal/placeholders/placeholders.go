@@ -120,10 +120,62 @@ func ContainsFilePathPlaceholder(s string) bool {
 	return strings.Contains(s, filePathPlaceholder)
 }
 
+const (
+	LocaleNameToken = "LOCALE_NAME"
+	LocaleCodeToken = "LOCALE_CODE"
+)
+
+func ContainsLocaleToken(tag string) bool {
+	return strings.Contains(tag, LocaleNameToken) || strings.Contains(tag, LocaleCodeToken)
+}
+
+// replaceLocaleWithTokens replaces the parts of path matched by the
+// <locale_name> and <locale_code> placeholders of pattern with
+// LocaleNameToken and LocaleCodeToken. Both are relative to the working directory.
+func replaceLocaleWithTokens(path, pattern string) string {
+	if !ContainsLocalePlaceholder(pattern) {
+		return path
+	}
+	if filepath.IsAbs(pattern) {
+		if currentDir, err := os.Getwd(); err == nil {
+			if relativePattern, err := filepath.Rel(currentDir, pattern); err == nil {
+				pattern = relativePattern
+			}
+		}
+	}
+
+	patternRE := regexp.QuoteMeta(filepath.ToSlash(filepath.Clean(pattern)))
+	patternRE = strings.ReplaceAll(patternRE, `\*\*`, ".*")
+	patternRE = strings.ReplaceAll(patternRE, `\*`, ".*")
+	patternRE = strings.ReplaceAll(patternRE, "<tag>", "[^/]+")
+	patternRE = strings.Replace(patternRE, "<locale_name>", "(?P<name>[^/]+)", 1)
+	patternRE = strings.Replace(patternRE, "<locale_code>", "(?P<code>[^/]+)", 1)
+
+	compiled, err := regexp.Compile("^" + patternRE + "$")
+	if err != nil {
+		return path
+	}
+	match := compiled.FindStringSubmatchIndex(path)
+	if match == nil {
+		return path
+	}
+
+	tokens := map[string]string{"name": LocaleNameToken, "code": LocaleCodeToken}
+	for i := len(compiled.SubexpNames()) - 1; i > 0; i-- {
+		token, ok := tokens[compiled.SubexpNames()[i]]
+		if ok && match[2*i] >= 0 {
+			path = path[:match[2*i]] + token + path[match[2*i+1]:]
+		}
+	}
+	return path
+}
+
 // TagFromFilePath turns a path relative to the working directory into a tag:
 // extension removed, path separators replaced by "__"
-// (Auth/Login/Widget.json becomes Auth__Login__Widget).
-func TagFromFilePath(filePath string) (string, error) {
+// (Auth/Login/Widget.json becomes Auth__Login__Widget). Parts matched by
+// <locale_name>/<locale_code> in pattern become LOCALE_NAME/LOCALE_CODE, so all
+// locales of a file share one tag.
+func TagFromFilePath(filePath, pattern string) (string, error) {
 	currentDir, err := os.Getwd()
 	if err != nil {
 		return "", err
@@ -134,23 +186,26 @@ func TagFromFilePath(filePath string) (string, error) {
 		return "", err
 	}
 
+	relativePath = replaceLocaleWithTokens(filepath.ToSlash(relativePath), pattern)
 	relativePath = strings.TrimSuffix(relativePath, filepath.Ext(relativePath))
-	return strings.ReplaceAll(filepath.ToSlash(relativePath), "/", "__"), nil
+	return strings.ReplaceAll(relativePath, "/", "__"), nil
 }
 
 // FilePathFromTag is the inverse of TagFromFilePath, without the extension.
 // ponytail: lossy for names containing "__" or ending/starting with "_" next to a separator.
-func FilePathFromTag(tag string) string {
-	return strings.ReplaceAll(tag, "__", "/")
+func FilePathFromTag(tag, localeName, localeCode string) string {
+	path := strings.ReplaceAll(tag, "__", "/")
+	path = strings.ReplaceAll(path, LocaleNameToken, localeName)
+	return strings.ReplaceAll(path, LocaleCodeToken, localeCode)
 }
 
 // ResolveTags replaces <file_path> in a tags param with the tag derived from filePath.
-func ResolveTags(tags optional.String, filePath string) (optional.String, error) {
+func ResolveTags(tags optional.String, filePath, pattern string) (optional.String, error) {
 	if !ContainsFilePathPlaceholder(tags.Value()) {
 		return tags, nil
 	}
 
-	tag, err := TagFromFilePath(filePath)
+	tag, err := TagFromFilePath(filePath, pattern)
 	if err != nil {
 		return optional.EmptyString(), err
 	}
