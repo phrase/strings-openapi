@@ -574,7 +574,7 @@ func (target *Target) LocaleFiles() (LocaleFiles, error) {
 func (target *Target) createLocaleFiles(remoteLocale *phrase.Locale) (LocaleFiles, error) {
 	files := []*LocaleFile{}
 	tags := target.GetTags()
-	if len(tags) > 0 && placeholders.ContainsTagPlaceholder(target.File) {
+	if len(tags) > 0 && (placeholders.ContainsTagPlaceholder(target.File) || placeholders.ContainsFilePathPlaceholder(target.File)) {
 		for _, tag := range tags {
 			localeFile, err := createLocaleFile(target, remoteLocale, tag)
 			if err != nil {

@@ -153,8 +153,8 @@ func TestResolveTags(t *testing.T) {
 	path := filepath.Join(currentDir, "Auth", "Login", "Widget.json")
 
 	tests := map[string]string{
-		"<file_path>":        "auth_login_widget",
-		"shared,<file_path>": "shared,auth_login_widget",
+		"<file_path>":        "Auth_Login_Widget",
+		"shared,<file_path>": "shared,Auth_Login_Widget",
 		"plain":              "plain",
 		"":                   "",
 	}
@@ -171,5 +171,11 @@ func TestResolveTags(t *testing.T) {
 	unset, err := ResolveTags(optional.EmptyString(), path)
 	if err != nil || unset.IsSet() {
 		t.Errorf("unset tags must stay unset, got %v, %v", unset, err)
+	}
+}
+
+func TestFilePathFromTag(t *testing.T) {
+	if got := FilePathFromTag("Auth_Login_Widget"); got != "Auth/Login/Widget" {
+		t.Errorf("FilePathFromTag = %q", got)
 	}
 }

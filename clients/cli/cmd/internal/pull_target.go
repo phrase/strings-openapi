@@ -70,7 +70,7 @@ func containsStars(target *Target) error {
 
 func containsDuplicatePlaceholders(target *Target) error {
 	duplicatedPlaceholders := []string{}
-	for _, name := range []string{"<locale_name>", "<locale_code>", "<tag>"} {
+	for _, name := range []string{"<locale_name>", "<locale_code>", "<tag>", "<file_path>"} {
 		if strings.Count(target.File, name) > 1 {
 			duplicatedPlaceholders = append(duplicatedPlaceholders, name)
 		}
@@ -97,9 +97,9 @@ func containsAmbiguousLocaleInformation(target *Target) error {
 }
 
 func containsInvalidTagInformation(target *Target) error {
-	if len(target.GetTags()) == 0 && placeholders.ContainsTagPlaceholder(target.File) {
+	if len(target.GetTags()) == 0 && (placeholders.ContainsTagPlaceholder(target.File) || placeholders.ContainsFilePathPlaceholder(target.File)) {
 		// tag provided but no params
-		return fmt.Errorf("Using <tag> placeholder but no tags were provided. Please specify 'tags: \"my_tag\"' in the params section.")
+		return fmt.Errorf("Using <tag> or <file_path> placeholder but no tags were provided. Please specify 'tags: \"my_tag\"' in the params section.")
 	}
 	return nil
 }
@@ -122,6 +122,7 @@ func (target *Target) ReplacePlaceholders(localeFile *LocaleFile) (string, error
 	path := strings.Replace(absPath, "<locale_name>", ApplyLocaleMapping(target.LocaleMapping, localeFile.Name), -1)
 	path = strings.Replace(path, "<locale_code>", localeFile.Code, -1)
 	path = strings.Replace(path, "<tag>", localeFile.Tag, -1)
+	path = strings.Replace(path, "<file_path>", placeholders.FilePathFromTag(localeFile.Tag), -1)
 
 	return path, nil
 }

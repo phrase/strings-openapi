@@ -114,29 +114,46 @@ func ResolveTranslationKeyPrefix(translationKeyPrefix optional.String, filePath 
 	return translationKeyPrefix, nil
 }
 
-var nonAlphanumericRegexp = regexp.MustCompile(`[^\p{L}\p{N}]+`)
+const filePathPlaceholder = "<file_path>"
 
-// ResolveTags replaces <file_path> in a tags param with a tag derived from
-// filePath: relative to the working directory, without extension, lowercased,
-// every run of non-alphanumeric characters replaced by "_"
-// (Auth/Login/Widget.json becomes auth_login_widget).
-func ResolveTags(tags optional.String, filePath string) (optional.String, error) {
-	if !strings.Contains(tags.Value(), "<file_path>") {
-		return tags, nil
-	}
+func ContainsFilePathPlaceholder(s string) bool {
+	return strings.Contains(s, filePathPlaceholder)
+}
 
+// TagFromFilePath turns a path relative to the working directory into a tag:
+// extension removed, path separators replaced by "_"
+// (Auth/Login/Widget.json becomes Auth_Login_Widget).
+func TagFromFilePath(filePath string) (string, error) {
 	currentDir, err := os.Getwd()
 	if err != nil {
-		return optional.EmptyString(), err
+		return "", err
 	}
 
 	relativePath, err := filepath.Rel(currentDir, filePath)
 	if err != nil {
-		return optional.EmptyString(), err
+		return "", err
 	}
 
 	relativePath = strings.TrimSuffix(relativePath, filepath.Ext(relativePath))
-	tag := strings.Trim(nonAlphanumericRegexp.ReplaceAllString(strings.ToLower(relativePath), "_"), "_")
+	return strings.ReplaceAll(filepath.ToSlash(relativePath), "/", "_"), nil
+}
 
-	return optional.NewString(strings.ReplaceAll(tags.Value(), "<file_path>", tag)), nil
+// FilePathFromTag is the inverse of TagFromFilePath, without the extension.
+// ponytail: lossy for folder or file names containing "_".
+func FilePathFromTag(tag string) string {
+	return strings.ReplaceAll(tag, "_", "/")
+}
+
+// ResolveTags replaces <file_path> in a tags param with the tag derived from filePath.
+func ResolveTags(tags optional.String, filePath string) (optional.String, error) {
+	if !ContainsFilePathPlaceholder(tags.Value()) {
+		return tags, nil
+	}
+
+	tag, err := TagFromFilePath(filePath)
+	if err != nil {
+		return optional.EmptyString(), err
+	}
+
+	return optional.NewString(strings.ReplaceAll(tags.Value(), filePathPlaceholder, tag)), nil
 }
