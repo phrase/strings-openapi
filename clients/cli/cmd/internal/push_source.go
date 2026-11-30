@@ -286,7 +286,7 @@ func (source *Source) createLocale(client *phrase.APIClient, localeFile *LocaleF
 func (source *Source) getLocaleIfExist(client *phrase.APIClient, localeFile *LocaleFile, branch string) (*phrase.LocaleDetails, bool, error) {
 	identifier := localeIdentifier(source, localeFile)
 	if identifier == "" {
-		return nil, false, false, nil
+		return nil, false, nil
 	}
 
 	localeShowParams := &phrase.LocaleShowOpts{
@@ -295,7 +295,7 @@ func (source *Source) getLocaleIfExist(client *phrase.APIClient, localeFile *Loc
 	localeDetail, _, err := client.LocalesApi.LocaleShow(Auth, source.ProjectID, identifier, localeShowParams)
 
 	if err != nil {
-		return nil, false, false, err
+		return nil, false, err
 	}
 
 	return &localeDetail, true, nil
