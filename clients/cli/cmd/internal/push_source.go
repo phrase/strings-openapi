@@ -28,13 +28,14 @@ func reverseLocaleMapping(mapping map[string]string) (map[string]string, error) 
 	return reversed, nil
 }
 
-func SourcesFromConfig(config phrase.Config) (Sources, bool, error) {
+func SourcesFromConfig(config phrase.Config) (Sources, bool, bool, error) {
 	if config.Push == nil || len(config.Push) == 0 {
-		return nil, false, fmt.Errorf("no sources for upload specified")
+		return nil, false, false, fmt.Errorf("no sources for upload specified")
 	}
 
 	tmp := struct {
 		DeleteUnmentionedKeys bool    `json:"delete_unmentioned_keys,omitempty"`
+		SkipEmpty             bool    `json:"skip_empty,omitempty"`
 		Sources               Sources `json:"sources,omitempty"`
 	}{}
 
@@ -43,12 +44,12 @@ func SourcesFromConfig(config phrase.Config) (Sources, bool, error) {
 	err := pushSection.ReadConfig(bytes.NewReader(config.Push))
 
 	if err != nil {
-		return nil, false, err
+		return nil, false, false, err
 	}
 
 	err = pushSection.UnmarshalExact(&tmp, ViperStructTag())
 	if err != nil {
-		return nil, false, err
+		return nil, false, false, err
 	}
 
 	srcs := tmp.Sources
@@ -60,7 +61,7 @@ func SourcesFromConfig(config phrase.Config) (Sources, bool, error) {
 	// For push: we need local→remote mapping (reversed from config's remote→local)
 	reversedMapping, err := reverseLocaleMapping(config.LocaleMapping)
 	if err != nil {
-		return nil, false, err
+		return nil, false, false, err
 	}
 
 	validSources := []*Source{}
@@ -91,10 +92,10 @@ func SourcesFromConfig(config phrase.Config) (Sources, bool, error) {
 	}
 
 	if len(validSources) <= 0 {
-		return nil, false, fmt.Errorf("no sources could be identified! Refine the sources list in your config")
+		return nil, false, false, fmt.Errorf("no sources could be identified! Refine the sources list in your config")
 	}
 
-	return validSources, tmp.DeleteUnmentionedKeys, nil
+	return validSources, tmp.DeleteUnmentionedKeys, tmp.SkipEmpty, nil
 }
 
 type Sources []*Source
@@ -285,7 +286,7 @@ func (source *Source) createLocale(client *phrase.APIClient, localeFile *LocaleF
 func (source *Source) getLocaleIfExist(client *phrase.APIClient, localeFile *LocaleFile, branch string) (*phrase.LocaleDetails, bool, error) {
 	identifier := localeIdentifier(source, localeFile)
 	if identifier == "" {
-		return nil, false, nil
+		return nil, false, false, nil
 	}
 
 	localeShowParams := &phrase.LocaleShowOpts{
@@ -294,7 +295,7 @@ func (source *Source) getLocaleIfExist(client *phrase.APIClient, localeFile *Loc
 	localeDetail, _, err := client.LocalesApi.LocaleShow(Auth, source.ProjectID, identifier, localeShowParams)
 
 	if err != nil {
-		return nil, false, err
+		return nil, false, false, err
 	}
 
 	return &localeDetail, true, nil

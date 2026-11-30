@@ -28,7 +28,6 @@ type PushCommand struct {
 	Branch             string
 	UseLocalBranchName bool
 	Tag                string
-	SkipEmpty          bool
 }
 
 type PushResult struct {
@@ -48,7 +47,7 @@ func (cmd *PushCommand) Run() error {
 
 	client := newClient()
 
-	sources, deleteUnmentionedKeys, err := SourcesFromConfig(cmd.Config)
+	sources, deleteUnmentionedKeys, skipEmpty, err := SourcesFromConfig(cmd.Config)
 	if err != nil {
 		return err
 	}
@@ -152,7 +151,7 @@ func (cmd *PushCommand) Run() error {
 	pushResults := []*PushResult{}
 
 	for _, source := range sources {
-		pushResult, err := source.Push(client, cmd.Wait, cmd.Branch, cmd.Tag, cmd.SkipEmpty)
+		pushResult, err := source.Push(client, cmd.Wait, cmd.Branch, cmd.Tag, skipEmpty)
 		if err != nil {
 			return err
 		}
