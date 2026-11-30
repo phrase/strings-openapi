@@ -190,13 +190,7 @@ func (cmd *PushCommand) Run() error {
 	return nil
 }
 
-func (source *Source) Push(client *phrase.APIClient, waitForResults bool, branch string, tag string, skipEmpty bool) (*PushResult, error) {
-	localeFiles, err := source.LocaleFiles()
-	if err != nil {
-		return nil, err
-	}
-
-	noErrors := true
+func (source *Source) newPushResult(branch string) *PushResult {
 	pushResult := &PushResult{
 		ProjectID: source.ProjectID,
 		Branch:    source.Params.Branch.Value(),
@@ -205,31 +199,65 @@ func (source *Source) Push(client *phrase.APIClient, waitForResults bool, branch
 	if branch != "" {
 		pushResult.Branch = branch
 	}
+	return pushResult
+}
+
+// skipEmptyLocaleFile reports whether localeFile is left out of the push
+// because skipEmpty is set and the file is empty.
+func skipEmptyLocaleFile(localeFile *LocaleFile, skipEmpty bool) (bool, error) {
+	if !skipEmpty {
+		return false, nil
+	}
+	info, err := os.Stat(localeFile.Path)
+	if err != nil {
+		return false, err
+	}
+	if info.Size() != 0 {
+		return false, nil
+	}
+	print.NonBatchPrintf("Skipping %s (empty file)\n", localeFile.RelPath())
+	return true, nil
+}
+
+// ensureLocale creates the remote locale of localeFile when it is missing and
+// copies the created locale's details onto the file.
+func (source *Source) ensureLocale(client *phrase.APIClient, localeFile *LocaleFile, branch string) error {
+	if !localeFile.shouldCreateLocale(source, branch) {
+		return nil
+	}
+	localeDetails, err := source.createLocale(client, localeFile, branch)
+	if err != nil {
+		return err
+	}
+	localeFile.ID = localeDetails.Id
+	localeFile.Code = localeDetails.Code
+	localeFile.Name = localeDetails.Name
+	return nil
+}
+
+func (source *Source) Push(client *phrase.APIClient, waitForResults bool, branch string, tag string, skipEmpty bool) (*PushResult, error) {
+	localeFiles, err := source.LocaleFiles()
+	if err != nil {
+		return nil, err
+	}
+
+	noErrors := true
+	pushResult := source.newPushResult(branch)
 
 	for _, localeFile := range localeFiles {
-		if skipEmpty {
-			info, err := os.Stat(localeFile.Path)
-			if err != nil {
-				return nil, err
-			}
-			if info.Size() == 0 {
-				print.NonBatchPrintf("Skipping %s (empty file)\n", localeFile.RelPath())
-				continue
-			}
+		skip, err := skipEmptyLocaleFile(localeFile, skipEmpty)
+		if err != nil {
+			return nil, err
+		}
+		if skip {
+			continue
 		}
 
 		print.NonBatchPrintf("Uploading %s... ", localeFile.RelPath())
 
-		if localeFile.shouldCreateLocale(source, branch) {
-			localeDetails, err := source.createLocale(client, localeFile, branch)
-			if err == nil {
-				localeFile.ID = localeDetails.Id
-				localeFile.Code = localeDetails.Code
-				localeFile.Name = localeDetails.Name
-			} else {
-				print.NonBatchPrintf("failed to create locale: %s\n", err)
-				continue
-			}
+		if err := source.ensureLocale(client, localeFile, branch); err != nil {
+			print.NonBatchPrintf("failed to create locale: %s\n", err)
+			continue
 		}
 
 		upload, err := source.uploadFile(client, localeFile, branch, tag)
@@ -299,37 +327,21 @@ func (source *Source) PushParallel(client *phrase.APIClient, waitForResults bool
 		return nil, err
 	}
 
-	pushResult := &PushResult{
-		ProjectID: source.ProjectID,
-		Branch:    source.Params.Branch.Value(),
-		UploadIDs: []string{},
-	}
-	if branch != "" {
-		pushResult.Branch = branch
-	}
+	pushResult := source.newPushResult(branch)
 
 	toUpload := []*LocaleFile{}
 	for _, localeFile := range localeFiles {
-		if skipEmpty {
-			info, err := os.Stat(localeFile.Path)
-			if err != nil {
-				return nil, err
-			}
-			if info.Size() == 0 {
-				print.NonBatchPrintf("Skipping %s (empty file)\n", localeFile.RelPath())
-				continue
-			}
+		skip, err := skipEmptyLocaleFile(localeFile, skipEmpty)
+		if err != nil {
+			return nil, err
+		}
+		if skip {
+			continue
 		}
 
-		if localeFile.shouldCreateLocale(source, branch) {
-			localeDetails, err := source.createLocale(client, localeFile, branch)
-			if err != nil {
-				print.NonBatchPrintf("Uploading %s... failed to create locale: %s\n", localeFile.RelPath(), err)
-				continue
-			}
-			localeFile.ID = localeDetails.Id
-			localeFile.Code = localeDetails.Code
-			localeFile.Name = localeDetails.Name
+		if err := source.ensureLocale(client, localeFile, branch); err != nil {
+			print.NonBatchPrintf("Uploading %s... failed to create locale: %s\n", localeFile.RelPath(), err)
+			continue
 		}
 		toUpload = append(toUpload, localeFile)
 	}
