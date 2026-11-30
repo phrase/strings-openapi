@@ -19,6 +19,7 @@ import (
 	"github.com/phrase/phrase-cli/cmd/internal/shared"
 	"github.com/phrase/phrase-cli/cmd/internal/spinner"
 	"github.com/phrase/phrase-go/v4"
+	"golang.org/x/sync/errgroup"
 )
 
 type PushCommand struct {
@@ -28,6 +29,8 @@ type PushCommand struct {
 	Branch             string
 	UseLocalBranchName bool
 	Tag                string
+	Parallel           bool
+	Concurrency        int
 }
 
 type PushResult struct {
@@ -37,6 +40,10 @@ type PushResult struct {
 }
 
 func (cmd *PushCommand) Run() error {
+	if cmd.Concurrency < 0 {
+		return fmt.Errorf("--concurrency must be a positive number, got %d", cmd.Concurrency)
+	}
+
 	if cmd.Config.Debug {
 		// suppresses content output
 		cmd.Config.Debug = false
@@ -151,7 +158,12 @@ func (cmd *PushCommand) Run() error {
 	pushResults := []*PushResult{}
 
 	for _, source := range sources {
-		pushResult, err := source.Push(client, cmd.Wait, cmd.Branch, cmd.Tag, skipEmpty)
+		var pushResult *PushResult
+		if cmd.Parallel {
+			pushResult, err = source.PushParallel(client, cmd.Wait, cmd.Branch, cmd.Tag, skipEmpty, cmd.Concurrency)
+		} else {
+			pushResult, err = source.Push(client, cmd.Wait, cmd.Branch, cmd.Tag, skipEmpty)
+		}
 		if err != nil {
 			return err
 		}
@@ -268,6 +280,124 @@ func (source *Source) Push(client *phrase.APIClient, waitForResults bool, branch
 	} else {
 		return nil, errors.New("not all files were uploaded successfully")
 	}
+}
+
+type uploadOutcome struct {
+	localeFile *LocaleFile
+	upload     *phrase.Upload
+	state      string
+	errMsg     string
+}
+
+// PushParallel uploads the locale files of a source concurrently. Missing
+// locales are created sequentially first to avoid duplicate-creation races.
+// With waitForResults every upload is polled by its own worker. All uploads
+// are attempted; failures are reported in file order once everything finished.
+func (source *Source) PushParallel(client *phrase.APIClient, waitForResults bool, branch string, tag string, skipEmpty bool, concurrency int) (*PushResult, error) {
+	localeFiles, err := source.LocaleFiles()
+	if err != nil {
+		return nil, err
+	}
+
+	pushResult := &PushResult{
+		ProjectID: source.ProjectID,
+		Branch:    source.Params.Branch.Value(),
+		UploadIDs: []string{},
+	}
+	if branch != "" {
+		pushResult.Branch = branch
+	}
+
+	toUpload := []*LocaleFile{}
+	for _, localeFile := range localeFiles {
+		if skipEmpty {
+			info, err := os.Stat(localeFile.Path)
+			if err != nil {
+				return nil, err
+			}
+			if info.Size() == 0 {
+				print.NonBatchPrintf("Skipping %s (empty file)\n", localeFile.RelPath())
+				continue
+			}
+		}
+
+		if localeFile.shouldCreateLocale(source, branch) {
+			localeDetails, err := source.createLocale(client, localeFile, branch)
+			if err != nil {
+				print.NonBatchPrintf("Uploading %s... failed to create locale: %s\n", localeFile.RelPath(), err)
+				continue
+			}
+			localeFile.ID = localeDetails.Id
+			localeFile.Code = localeDetails.Code
+			localeFile.Name = localeDetails.Name
+		}
+		toUpload = append(toUpload, localeFile)
+	}
+
+	outcomes := make([]uploadOutcome, len(toUpload))
+
+	var group errgroup.Group
+	group.SetLimit(parallelDownloadLimit(concurrency))
+	for i, localeFile := range toUpload {
+		group.Go(func() error {
+			outcome := &outcomes[i]
+			outcome.localeFile = localeFile
+
+			upload, err := source.uploadFile(client, localeFile, branch, tag)
+			if err != nil {
+				outcome.errMsg = err.Error()
+				if openapiError, ok := err.(phrase.GenericOpenAPIError); ok {
+					outcome.errMsg += fmt.Sprintf(" (API response: %s)", openapiError.Body())
+				}
+				return nil
+			}
+			outcome.upload = upload
+
+			if waitForResults {
+				state, err := getUploadResult(client, source.ProjectID, upload, branch)
+				if err != nil {
+					outcome.errMsg = err.Error()
+					return nil
+				}
+				outcome.state = state
+			}
+			return nil
+		})
+	}
+	group.Wait()
+
+	noErrors := true
+	for _, outcome := range outcomes {
+		relPath := outcome.localeFile.RelPath()
+		switch {
+		case outcome.errMsg != "":
+			print.Failure("Failed to upload %s: %s", relPath, outcome.errMsg)
+			noErrors = false
+			continue
+		case outcome.upload != nil:
+			pushResult.UploadIDs = append(pushResult.UploadIDs, outcome.upload.Id)
+		}
+
+		if !waitForResults {
+			print.NonBatchPrintf("Uploading %s... ", relPath)
+			outputUpload(outcome.upload)
+			continue
+		}
+
+		switch outcome.state {
+		case "success":
+			print.Success("Successfully uploaded and processed %s.", relPath)
+		case "error":
+			print.Failure("There was an error processing %s. Your changes were not saved online.", relPath)
+			print.NonBatchPrintf("More info at: %s\n", outcome.upload.Url)
+			noErrors = false
+		}
+	}
+
+	if !noErrors {
+		return nil, errors.New("not all files were uploaded successfully")
+	}
+	return pushResult, nil
 }
 
 func outputUpload(upload *phrase.Upload) {
