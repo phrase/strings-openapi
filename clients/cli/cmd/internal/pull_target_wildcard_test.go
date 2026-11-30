@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -13,16 +14,21 @@ import (
 )
 
 func TestExpandWildcardTags(t *testing.T) {
-	var query string
+	const totalTags, perPage = 305, 100
+	var queries []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		query = r.URL.RawQuery
+		queries = append(queries, r.URL.RawQuery)
 		w.Header().Set("Content-Type", "application/json")
-		if r.URL.Query().Get("page") == "1" {
-			w.Header().Set("Link", fmt.Sprintf(`<%s/projects/proj1/tags?page=2>; rel=next`, "http://"+r.Host))
-			fmt.Fprint(w, `[{"name":"Auth__Login__Widget"}]`)
-			return
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		first, last := (page-1)*perPage, min(page*perPage, totalTags)
+		if last < totalTags {
+			w.Header().Set("Link", fmt.Sprintf("<http://%s/projects/proj1/tags?page=%d>; rel=next", r.Host, page+1))
 		}
-		fmt.Fprint(w, `[{"name":"Auth__Login__Button"}]`)
+		items := []string{}
+		for i := first; i < last; i++ {
+			items = append(items, fmt.Sprintf(`{"name":"Tag__%d"}`, i))
+		}
+		fmt.Fprintf(w, "[%s]", strings.Join(items, ","))
 	}))
 	defer srv.Close()
 
@@ -44,11 +50,17 @@ func TestExpandWildcardTags(t *testing.T) {
 	if err := target.expandWildcardTags(client); err != nil {
 		t.Fatal(err)
 	}
-	if got := target.Params.Tags.Value(); got != "Auth__Login__Widget,Auth__Login__Button" {
-		t.Errorf("tags = %q", got)
+	names := strings.Split(target.Params.Tags.Value(), ",")
+	if len(names) != totalTags || names[0] != "Tag__0" || names[totalTags-1] != "Tag__304" {
+		t.Errorf("got %d tags (%v ... %v), want %d", len(names), names[0], names[len(names)-1], totalTags)
 	}
-	if !strings.Contains(query, "exclude_system_tags=true") {
-		t.Errorf("system tags not excluded, query = %q", query)
+	if len(queries) != 4 {
+		t.Errorf("requests = %d, want 4 pages", len(queries))
+	}
+	for _, query := range queries {
+		if !strings.Contains(query, "exclude_system_tags=true") || !strings.Contains(query, "per_page=100") {
+			t.Errorf("unexpected query %q", query)
+		}
 	}
 
 	explicit := newTarget("./<file_path>.json", "A,B")
