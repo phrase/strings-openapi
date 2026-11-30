@@ -94,12 +94,12 @@ func TestPushParallelUploadsConcurrentlyWithinLimit(t *testing.T) {
 	fake := newFakeUploadServer(t)
 	source, client := newParallelPushSource(t, fake.URL, "de", "en", "fr", "it")
 
-	result, err := source.PushParallel(client, false, "", "", false, 2)
+	results, err := Sources{source}.PushParallel(client, false, "", "", false, 2)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(result.UploadIDs) != 4 {
-		t.Errorf("got %d upload ids, want 4", len(result.UploadIDs))
+	if len(results[0].UploadIDs) != 4 {
+		t.Errorf("got %d upload ids, want 4", len(results[0].UploadIDs))
 	}
 	if fake.maxInFlight != 2 {
 		t.Errorf("max concurrent uploads = %d, want 2", fake.maxInFlight)
@@ -113,12 +113,12 @@ func TestPushParallelWaitPollsEveryUpload(t *testing.T) {
 	fake := newFakeUploadServer(t)
 	source, client := newParallelPushSource(t, fake.URL, "de", "en", "fr")
 
-	result, err := source.PushParallel(client, true, "", "", false, 0)
+	results, err := Sources{source}.PushParallel(client, true, "", "", false, 0)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(result.UploadIDs) != 3 || fake.polled < 3 {
-		t.Errorf("upload ids = %d, polled = %d, want 3 uploads each polled", len(result.UploadIDs), fake.polled)
+	if len(results[0].UploadIDs) != 3 || fake.polled < 3 {
+		t.Errorf("upload ids = %d, polled = %d, want 3 uploads each polled", len(results[0].UploadIDs), fake.polled)
 	}
 	if fake.maxInFlight != 3 {
 		t.Errorf("max concurrent uploads = %d, want 3 (default limit is 8)", fake.maxInFlight)
@@ -129,9 +129,9 @@ func TestPushParallelWaitReportsFailedUpload(t *testing.T) {
 	fake := newFakeUploadServer(t, "upload-2")
 	source, client := newParallelPushSource(t, fake.URL, "de", "en", "fr")
 
-	result, err := source.PushParallel(client, true, "", "", false, 0)
-	if err == nil || err.Error() != "not all files were uploaded successfully" || result != nil {
-		t.Errorf("result=%v err=%v, want the not-all-uploaded error", result, err)
+	results, err := Sources{source}.PushParallel(client, true, "", "", false, 0)
+	if err == nil || err.Error() != "not all files were uploaded successfully" || results != nil {
+		t.Errorf("results=%v err=%v, want the not-all-uploaded error", results, err)
 	}
 	if fake.created != 3 {
 		t.Errorf("created %d uploads, want all 3 attempted despite the failure", fake.created)
@@ -142,9 +142,9 @@ func TestPushParallelWaitReportsFailedStatusCheck(t *testing.T) {
 	fake := newFakeUploadServerWithPollStatus(t, http.StatusInternalServerError)
 	source, client := newParallelPushSource(t, fake.URL, "de", "en")
 
-	result, err := source.PushParallel(client, true, "", "", false, 0)
-	if err == nil || err.Error() != "not all files were uploaded successfully" || result != nil {
-		t.Errorf("result=%v err=%v, want the not-all-uploaded error", result, err)
+	results, err := Sources{source}.PushParallel(client, true, "", "", false, 0)
+	if err == nil || err.Error() != "not all files were uploaded successfully" || results != nil {
+		t.Errorf("results=%v err=%v, want the not-all-uploaded error", results, err)
 	}
 }
 
@@ -158,6 +158,30 @@ func TestGetUploadResultReturnsStatusCheckError(t *testing.T) {
 	}
 }
 
+func TestPushParallelUploadsAcrossSources(t *testing.T) {
+	fake := newFakeUploadServer(t)
+	firstSource, client := newParallelPushSource(t, fake.URL, "de")
+	secondSource, _ := newParallelPushSource(t, fake.URL, "en")
+	thirdSource, _ := newParallelPushSource(t, fake.URL, "fr")
+	sources := Sources{firstSource, secondSource, thirdSource}
+
+	results, err := sources.PushParallel(client, true, "", "", false, 0)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(results) != 3 {
+		t.Fatalf("got %d results, want one per source", len(results))
+	}
+	for i, result := range results {
+		if len(result.UploadIDs) != 1 {
+			t.Errorf("source %d has %d upload ids, want 1", i, len(result.UploadIDs))
+		}
+	}
+	if fake.maxInFlight != 3 {
+		t.Errorf("max concurrent uploads = %d, want 3 across single-file sources", fake.maxInFlight)
+	}
+}
+
 func TestPushParallelSkipsEmptyFiles(t *testing.T) {
 	fake := newFakeUploadServer(t)
 	source, client := newParallelPushSource(t, fake.URL, "de", "en")
@@ -165,12 +189,12 @@ func TestPushParallelSkipsEmptyFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	result, err := source.PushParallel(client, false, "", "", true, 0)
+	results, err := Sources{source}.PushParallel(client, false, "", "", true, 0)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(result.UploadIDs) != 1 {
-		t.Errorf("got %d upload ids, want 1 (empty file skipped)", len(result.UploadIDs))
+	if len(results[0].UploadIDs) != 1 {
+		t.Errorf("got %d upload ids, want 1 (empty file skipped)", len(results[0].UploadIDs))
 	}
 }
 

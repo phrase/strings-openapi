@@ -155,19 +155,25 @@ func (cmd *PushCommand) Run() error {
 		}
 	}
 
-	pushResults := []*PushResult{}
-
-	for _, source := range sources {
-		var pushResult *PushResult
-		if cmd.Parallel {
-			pushResult, err = source.PushParallel(client, cmd.Wait, cmd.Branch, cmd.Tag, skipEmpty, cmd.Concurrency)
-		} else {
-			pushResult, err = source.Push(client, cmd.Wait, cmd.Branch, cmd.Tag, skipEmpty)
-		}
+	var sourceResults []*PushResult
+	if cmd.Parallel {
+		sourceResults, err = sources.PushParallel(client, cmd.Wait, cmd.Branch, cmd.Tag, skipEmpty, cmd.Concurrency)
 		if err != nil {
 			return err
 		}
-		// collect all upload ids by project and branch for batch creation (cleanup depends on cmd.Cleanup)
+	} else {
+		for _, source := range sources {
+			pushResult, err := source.Push(client, cmd.Wait, cmd.Branch, cmd.Tag, skipEmpty)
+			if err != nil {
+				return err
+			}
+			sourceResults = append(sourceResults, pushResult)
+		}
+	}
+
+	// collect all upload ids by project and branch for batch creation (cleanup depends on cmd.Cleanup)
+	pushResults := []*PushResult{}
+	for _, pushResult := range sourceResults {
 		found := false
 		for _, result := range pushResults {
 			if result.ProjectID == pushResult.ProjectID && result.Branch == pushResult.Branch {
@@ -311,51 +317,51 @@ func (source *Source) Push(client *phrase.APIClient, waitForResults bool, branch
 }
 
 type uploadOutcome struct {
+	source     *Source
 	localeFile *LocaleFile
 	upload     *phrase.Upload
 	state      string
 	errMsg     string
 }
 
-// PushParallel uploads the locale files of a source concurrently. Missing
-// locales are created sequentially first to avoid duplicate-creation races.
-// With waitForResults every upload is polled by its own worker. All uploads
-// are attempted; failures are reported in file order once everything finished.
-func (source *Source) PushParallel(client *phrase.APIClient, waitForResults bool, branch string, tag string, skipEmpty bool, concurrency int) (*PushResult, error) {
-	localeFiles, err := source.LocaleFiles()
-	if err != nil {
-		return nil, err
-	}
+// PushParallel uploads the locale files of all sources concurrently, limited
+// to concurrency uploads at a time across all sources. Missing locales are
+// created sequentially first to avoid duplicate-creation races. With
+// waitForResults every upload is polled by its own worker. All uploads are
+// attempted; failures are reported in source and file order once everything
+// finished. It returns one PushResult per source, in order.
+func (sources Sources) PushParallel(client *phrase.APIClient, waitForResults bool, branch string, tag string, skipEmpty bool, concurrency int) ([]*PushResult, error) {
+	pushResults := make([]*PushResult, len(sources))
+	outcomes := []*uploadOutcome{}
+	for i, source := range sources {
+		pushResults[i] = source.newPushResult(branch)
 
-	pushResult := source.newPushResult(branch)
-
-	toUpload := []*LocaleFile{}
-	for _, localeFile := range localeFiles {
-		skip, err := skipEmptyLocaleFile(localeFile, skipEmpty)
+		localeFiles, err := source.LocaleFiles()
 		if err != nil {
 			return nil, err
 		}
-		if skip {
-			continue
-		}
+		for _, localeFile := range localeFiles {
+			skip, err := skipEmptyLocaleFile(localeFile, skipEmpty)
+			if err != nil {
+				return nil, err
+			}
+			if skip {
+				continue
+			}
 
-		if err := source.ensureLocale(client, localeFile, branch); err != nil {
-			print.NonBatchPrintf("Uploading %s... failed to create locale: %s\n", localeFile.RelPath(), err)
-			continue
+			if err := source.ensureLocale(client, localeFile, branch); err != nil {
+				print.NonBatchPrintf("Uploading %s... failed to create locale: %s\n", localeFile.RelPath(), err)
+				continue
+			}
+			outcomes = append(outcomes, &uploadOutcome{source: source, localeFile: localeFile})
 		}
-		toUpload = append(toUpload, localeFile)
 	}
-
-	outcomes := make([]uploadOutcome, len(toUpload))
 
 	var group errgroup.Group
 	group.SetLimit(parallelDownloadLimit(concurrency))
-	for i, localeFile := range toUpload {
+	for _, outcome := range outcomes {
 		group.Go(func() error {
-			outcome := &outcomes[i]
-			outcome.localeFile = localeFile
-
-			upload, err := source.uploadFile(client, localeFile, branch, tag)
+			upload, err := outcome.source.uploadFile(client, outcome.localeFile, branch, tag)
 			if err != nil {
 				outcome.errMsg = err.Error()
 				if openapiError, ok := err.(phrase.GenericOpenAPIError); ok {
@@ -366,7 +372,7 @@ func (source *Source) PushParallel(client *phrase.APIClient, waitForResults bool
 			outcome.upload = upload
 
 			if waitForResults {
-				state, err := getUploadResult(client, source.ProjectID, upload, branch)
+				state, err := getUploadResult(client, outcome.source.ProjectID, upload, branch)
 				if err != nil {
 					outcome.errMsg = err.Error()
 					return nil
@@ -378,6 +384,11 @@ func (source *Source) PushParallel(client *phrase.APIClient, waitForResults bool
 	}
 	group.Wait()
 
+	sourceIndexes := map[*Source]int{}
+	for i, source := range sources {
+		sourceIndexes[source] = i
+	}
+
 	noErrors := true
 	for _, outcome := range outcomes {
 		relPath := outcome.localeFile.RelPath()
@@ -387,6 +398,7 @@ func (source *Source) PushParallel(client *phrase.APIClient, waitForResults bool
 			noErrors = false
 			continue
 		case outcome.upload != nil:
+			pushResult := pushResults[sourceIndexes[outcome.source]]
 			pushResult.UploadIDs = append(pushResult.UploadIDs, outcome.upload.Id)
 		}
 
@@ -413,7 +425,7 @@ func (source *Source) PushParallel(client *phrase.APIClient, waitForResults bool
 	if !noErrors {
 		return nil, errors.New("not all files were uploaded successfully")
 	}
-	return pushResult, nil
+	return pushResults, nil
 }
 
 func outputUpload(upload *phrase.Upload) {
