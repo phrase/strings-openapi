@@ -26,6 +26,11 @@ type fakeUploadServer struct {
 // newFakeUploadServer accepts uploads and reports them as processed; uploads
 // whose id is in failing end in the "error" state.
 func newFakeUploadServer(t *testing.T, failing ...string) *fakeUploadServer {
+	return newFakeUploadServerWithPollStatus(t, http.StatusOK, failing...)
+}
+
+// newFakeUploadServerWithPollStatus answers every upload status request with pollStatus.
+func newFakeUploadServerWithPollStatus(t *testing.T, pollStatus int, failing ...string) *fakeUploadServer {
 	t.Helper()
 	fake := &fakeUploadServer{}
 	var mutex sync.Mutex
@@ -45,6 +50,11 @@ func newFakeUploadServer(t *testing.T, failing ...string) *fakeUploadServer {
 			fmt.Fprintf(w, `{"id":%q,"filename":"f.json","state":"initialized"}`, id)
 		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/uploads/"):
 			atomic.AddInt32(&fake.polled, 1)
+			if pollStatus != http.StatusOK {
+				w.WriteHeader(pollStatus)
+				fmt.Fprint(w, `{"message":"boom"}`)
+				return
+			}
 			id := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
 			state := "success"
 			for _, failingID := range failing {
@@ -125,6 +135,26 @@ func TestPushParallelWaitReportsFailedUpload(t *testing.T) {
 	}
 	if fake.created != 3 {
 		t.Errorf("created %d uploads, want all 3 attempted despite the failure", fake.created)
+	}
+}
+
+func TestPushParallelWaitReportsFailedStatusCheck(t *testing.T) {
+	fake := newFakeUploadServerWithPollStatus(t, http.StatusInternalServerError)
+	source, client := newParallelPushSource(t, fake.URL, "de", "en")
+
+	result, err := source.PushParallel(client, true, "", "", false, 0)
+	if err == nil || err.Error() != "not all files were uploaded successfully" || result != nil {
+		t.Errorf("result=%v err=%v, want the not-all-uploaded error", result, err)
+	}
+}
+
+func TestGetUploadResultReturnsStatusCheckError(t *testing.T) {
+	fake := newFakeUploadServerWithPollStatus(t, http.StatusInternalServerError)
+	_, client := newParallelPushSource(t, fake.URL)
+
+	state, err := getUploadResult(client, "project", &phrase.Upload{Id: "upload-1"}, "")
+	if err == nil || state != "" {
+		t.Errorf("state=%q err=%v, want an error and no state", state, err)
 	}
 }
 

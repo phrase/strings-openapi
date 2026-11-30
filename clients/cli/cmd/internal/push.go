@@ -391,6 +391,10 @@ func (source *Source) PushParallel(client *phrase.APIClient, waitForResults bool
 			print.Failure("There was an error processing %s. Your changes were not saved online.", relPath)
 			print.NonBatchPrintf("More info at: %s\n", outcome.upload.Url)
 			noErrors = false
+		default:
+			print.Failure("Unexpected upload state %q for %s.", outcome.state, relPath)
+			print.NonBatchPrintf("More info at: %s\n", outcome.upload.Url)
+			noErrors = false
 		}
 	}
 
@@ -605,11 +609,12 @@ func getUploadResult(client *phrase.APIClient, projectId string, upload *phrase.
 		uploadShowOpts := phrase.UploadShowOpts{
 			Branch: optional.NewString(branch),
 		}
-		uploadhDetails, _, err := client.UploadsApi.UploadShow(Auth, projectId, upload.Id, &uploadShowOpts)
-		upload = &uploadhDetails
+		var uploadDetails phrase.Upload
+		uploadDetails, _, err = client.UploadsApi.UploadShow(Auth, projectId, upload.Id, &uploadShowOpts)
 		if err != nil {
-			break
+			return "", err
 		}
+		upload = &uploadDetails
 	}
 
 	return
