@@ -1,6 +1,12 @@
 package placeholders
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/antihax/optional"
+)
 
 func TestResolve(t *testing.T) {
 	tests := map[struct {
@@ -137,4 +143,33 @@ func areEqual(got, want map[string]string) bool {
 	}
 
 	return true
+}
+
+func TestResolveTags(t *testing.T) {
+	currentDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(currentDir, "Auth", "Login", "Widget.json")
+
+	tests := map[string]string{
+		"<file_path>":        "auth_login_widget",
+		"shared,<file_path>": "shared,auth_login_widget",
+		"plain":              "plain",
+		"":                   "",
+	}
+	for input, expected := range tests {
+		got, err := ResolveTags(optional.NewString(input), path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Value() != expected {
+			t.Errorf("ResolveTags(%q) = %q, want %q", input, got.Value(), expected)
+		}
+	}
+
+	unset, err := ResolveTags(optional.EmptyString(), path)
+	if err != nil || unset.IsSet() {
+		t.Errorf("unset tags must stay unset, got %v, %v", unset, err)
+	}
 }

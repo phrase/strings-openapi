@@ -208,6 +208,12 @@ func (source *Source) uploadFile(client *phrase.APIClient, localeFile *LocaleFil
 			params.LocaleId = optional.NewString(localeFile.Code)
 		}
 	}
+	resolvedTags, err := placeholders.ResolveTags(params.Tags, localeFile.Path)
+	if err != nil {
+		return nil, err
+	}
+	params.Tags = resolvedTags
+
 	if localeFile.Tag != "" {
 		var v string
 		if params.Tags.IsSet() {

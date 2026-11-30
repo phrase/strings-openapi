@@ -113,3 +113,30 @@ func ResolveTranslationKeyPrefix(translationKeyPrefix optional.String, filePath 
 
 	return translationKeyPrefix, nil
 }
+
+var nonAlphanumericRegexp = regexp.MustCompile(`[^\p{L}\p{N}]+`)
+
+// ResolveTags replaces <file_path> in a tags param with a tag derived from
+// filePath: relative to the working directory, without extension, lowercased,
+// every run of non-alphanumeric characters replaced by "_"
+// (Auth/Login/Widget.json becomes auth_login_widget).
+func ResolveTags(tags optional.String, filePath string) (optional.String, error) {
+	if !strings.Contains(tags.Value(), "<file_path>") {
+		return tags, nil
+	}
+
+	currentDir, err := os.Getwd()
+	if err != nil {
+		return optional.EmptyString(), err
+	}
+
+	relativePath, err := filepath.Rel(currentDir, filePath)
+	if err != nil {
+		return optional.EmptyString(), err
+	}
+
+	relativePath = strings.TrimSuffix(relativePath, filepath.Ext(relativePath))
+	tag := strings.Trim(nonAlphanumericRegexp.ReplaceAllString(strings.ToLower(relativePath), "_"), "_")
+
+	return optional.NewString(strings.ReplaceAll(tags.Value(), "<file_path>", tag)), nil
+}

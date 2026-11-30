@@ -347,6 +347,12 @@ func (target *Target) buildDownloadOpts(localeFile *LocaleFile) (phrase.LocaleDo
 			return opts, err
 		}
 		opts.TranslationKeyPrefix = translationKeyPrefix
+
+		resolvedTags, err := placeholders.ResolveTags(opts.Tags, localeFile.Path)
+		if err != nil {
+			return opts, err
+		}
+		opts.Tags = resolvedTags
 	}
 
 	if opts.FileFormat.Value() == "" {
