@@ -30,6 +30,7 @@ func ContainsTagPlaceholder(s string) bool {
 }
 
 func ToGlobbingPattern(s string) string {
+	s = replaceSlotsWithGlob(s)
 	path := anyPlaceholderRegexp.ReplaceAllString(s, "*")
 	baseName := filepath.Base(s)
 	extension := filepath.Ext(s)
@@ -114,101 +115,211 @@ func ResolveTranslationKeyPrefix(translationKeyPrefix optional.String, filePath 
 	return translationKeyPrefix, nil
 }
 
-const filePathPlaceholder = "<file_path>"
+const tagSeparator = "__"
 
-func ContainsFilePathPlaceholder(s string) bool {
-	return strings.Contains(s, filePathPlaceholder)
-}
-
-const (
-	LocaleNameToken = "LOCALE_NAME"
-	LocaleCodeToken = "LOCALE_CODE"
+var (
+	slotRegexp         = regexp.MustCompile(`\{([A-Za-z_][A-Za-z0-9_]*)\}`)
+	patternTokenRegexp = regexp.MustCompile(`<locale_name>|<locale_code>|<tag>|\{[A-Za-z_][A-Za-z0-9_]*\}|\*\*|\*`)
 )
 
-func ContainsLocaleToken(tag string) bool {
-	return strings.Contains(tag, LocaleNameToken) || strings.Contains(tag, LocaleCodeToken)
+// A slot is a named part of a file pattern, written {name}. On push the values
+// of all slots of a file are joined with "__" into one tag; on pull the tag is
+// split again and the values are filled into the same pattern. A slot that is a
+// whole path segment ({module} in ./Modules/{module}/en.lproj/…) spans one or
+// more folders; any other slot ({name} in {name}.strings) stays within a segment.
+type slot struct {
+	name       string
+	start, end int
+	spansPath  bool
 }
 
-// replaceLocaleWithTokens replaces the parts of path matched by the
-// <locale_name> and <locale_code> placeholders of pattern with
-// LocaleNameToken and LocaleCodeToken. Both are relative to the working directory.
-func replaceLocaleWithTokens(path, pattern string) string {
-	if !ContainsLocalePlaceholder(pattern) {
-		return path
+func ContainsSlots(s string) bool {
+	return slotRegexp.MatchString(s)
+}
+
+func slotsOf(pattern string) []slot {
+	slots := []slot{}
+	for _, match := range slotRegexp.FindAllStringSubmatchIndex(pattern, -1) {
+		start, end := match[0], match[1]
+		slots = append(slots, slot{
+			name:      pattern[match[2]:match[3]],
+			start:     start,
+			end:       end,
+			spansPath: (start == 0 || pattern[start-1] == '/') && (end == len(pattern) || pattern[end] == '/'),
+		})
 	}
-	if filepath.IsAbs(pattern) {
-		if currentDir, err := os.Getwd(); err == nil {
-			if relativePattern, err := filepath.Rel(currentDir, pattern); err == nil {
-				pattern = relativePattern
+	return slots
+}
+
+// ValidateSlots checks that the slots of a pattern can be turned into a tag and back.
+func ValidateSlots(pattern string) error {
+	slots := slotsOf(pattern)
+	if len(slots) == 0 {
+		return nil
+	}
+	if ContainsTagPlaceholder(pattern) {
+		return fmt.Errorf("<tag> cannot be combined with {slot} placeholders in %q", pattern)
+	}
+	if strings.Contains(pattern, "**") {
+		return fmt.Errorf("** cannot be combined with {slot} placeholders in %q", pattern)
+	}
+
+	names := map[string]bool{}
+	spanning := 0
+	for i, current := range slots {
+		if names[current.name] {
+			return fmt.Errorf("{%s} can only occur once in a file pattern!", current.name)
+		}
+		names[current.name] = true
+		if current.spansPath {
+			spanning++
+		}
+		if i > 0 && slots[i-1].end == current.start {
+			return fmt.Errorf("{%s}{%s} are ambiguous, separate slots by other characters", slots[i-1].name, current.name)
+		}
+	}
+	if spanning > 1 {
+		return fmt.Errorf("only one {slot} per pattern may be a whole folder segment (spanning folders): %q", pattern)
+	}
+	return nil
+}
+
+// replaceSlots swaps every slot for "**" (spanning folders) or "*".
+func replaceSlotsWithGlob(pattern string) string {
+	slots := slotsOf(pattern)
+	for i := len(slots) - 1; i >= 0; i-- {
+		replacement := "*"
+		if slots[i].spansPath {
+			replacement = "**"
+		}
+		pattern = pattern[:slots[i].start] + replacement + pattern[slots[i].end:]
+	}
+	return pattern
+}
+
+// SlotMatch is the result of matching a path against a pattern with slots.
+type SlotMatch struct {
+	// Placeholders holds locale_name, locale_code and tag values found in the path.
+	Placeholders map[string]string
+	// Slots holds the slot values in the order of the pattern.
+	Slots []string
+}
+
+// Tag joins the slot values into a tag: Auth/Login + Widget becomes Auth__Login__Widget.
+func (match SlotMatch) Tag() (string, error) {
+	parts := []string{}
+	for _, value := range match.Slots {
+		for _, folder := range strings.Split(value, "/") {
+			if strings.Contains(folder, tagSeparator) {
+				return "", fmt.Errorf("%q contains %q, which separates the parts of a tag", folder, tagSeparator)
+			}
+			parts = append(parts, folder)
+		}
+	}
+	return strings.Join(parts, tagSeparator), nil
+}
+
+// MatchSlots matches path against pattern, which may contain slots,
+// <locale_name>, <locale_code>, <tag> and the * and ** globs.
+func MatchSlots(path, pattern string) (SlotMatch, error) {
+	path = filepath.ToSlash(filepath.Clean(path))
+	pattern = filepath.ToSlash(filepath.Clean(pattern))
+	slots := slotsOf(pattern)
+
+	var expression strings.Builder
+	expression.WriteString("^")
+	last := 0
+	for _, token := range patternTokenRegexp.FindAllStringIndex(pattern, -1) {
+		expression.WriteString(regexp.QuoteMeta(pattern[last:token[0]]))
+		text := pattern[token[0]:token[1]]
+		switch {
+		case text == "<locale_name>" || text == "<locale_code>" || text == "<tag>":
+			fmt.Fprintf(&expression, "(?P<%s>[^/]+)", text[1:len(text)-1])
+		case text == "**":
+			expression.WriteString(".*")
+		case text == "*":
+			expression.WriteString("[^/]*")
+		default:
+			for _, current := range slots {
+				if current.start == token[0] {
+					if current.spansPath {
+						fmt.Fprintf(&expression, "(?P<slot_%s>[^/]+(?:/[^/]+)*?)", current.name)
+					} else {
+						fmt.Fprintf(&expression, "(?P<slot_%s>[^/]+?)", current.name)
+					}
+				}
 			}
 		}
+		last = token[1]
 	}
+	expression.WriteString(regexp.QuoteMeta(pattern[last:]) + "$")
 
-	patternRE := regexp.QuoteMeta(filepath.ToSlash(filepath.Clean(pattern)))
-	patternRE = strings.ReplaceAll(patternRE, `\*\*`, ".*")
-	patternRE = strings.ReplaceAll(patternRE, `\*`, ".*")
-	patternRE = strings.ReplaceAll(patternRE, "<tag>", "[^/]+")
-	patternRE = strings.Replace(patternRE, "<locale_name>", "(?P<name>[^/]+)", 1)
-	patternRE = strings.Replace(patternRE, "<locale_code>", "(?P<code>[^/]+)", 1)
-
-	compiled, err := regexp.Compile("^" + patternRE + "$")
+	compiled, err := regexp.Compile(expression.String())
 	if err != nil {
-		return path
+		return SlotMatch{}, err
 	}
-	match := compiled.FindStringSubmatchIndex(path)
-	if match == nil {
-		return path
+	submatches := compiled.FindStringSubmatch(path)
+	if submatches == nil {
+		return SlotMatch{}, fmt.Errorf("string %q does not match pattern %q", path, pattern)
 	}
 
-	tokens := map[string]string{"name": LocaleNameToken, "code": LocaleCodeToken}
-	for i := len(compiled.SubexpNames()) - 1; i > 0; i-- {
-		token, ok := tokens[compiled.SubexpNames()[i]]
-		if ok && match[2*i] >= 0 {
-			path = path[:match[2*i]] + token + path[match[2*i+1]:]
+	match := SlotMatch{Placeholders: map[string]string{}}
+	values := map[string]string{}
+	for i, name := range compiled.SubexpNames() {
+		switch {
+		case strings.HasPrefix(name, "slot_"):
+			values[strings.TrimPrefix(name, "slot_")] = submatches[i]
+		case name != "":
+			match.Placeholders[name] = submatches[i]
 		}
 	}
-	return path
+	for _, current := range slots {
+		match.Slots = append(match.Slots, values[current.name])
+	}
+	return match, nil
 }
 
-// TagFromFilePath turns a path relative to the working directory into a tag:
-// extension removed, path separators replaced by "__"
-// (Auth/Login/Widget.json becomes Auth__Login__Widget). Parts matched by
-// <locale_name>/<locale_code> in pattern become LOCALE_NAME/LOCALE_CODE, so all
-// locales of a file share one tag.
-func TagFromFilePath(filePath, pattern string) (string, error) {
-	currentDir, err := os.Getwd()
-	if err != nil {
-		return "", err
+// SlotsFromTag splits a tag into slot values for pattern, the inverse of SlotMatch.Tag.
+func SlotsFromTag(tag, pattern string) ([]string, error) {
+	pattern = filepath.ToSlash(filepath.Clean(pattern))
+	slots := slotsOf(pattern)
+	parts := strings.Split(tag, tagSeparator)
+	for _, part := range parts {
+		if part == "" {
+			return nil, fmt.Errorf("tag %q does not fit pattern %q", tag, pattern)
+		}
 	}
 
-	relativePath, err := filepath.Rel(currentDir, filePath)
-	if err != nil {
-		return "", err
+	spanningIndex := -1
+	for i, current := range slots {
+		if current.spansPath {
+			spanningIndex = i
+		}
+	}
+	if len(parts) < len(slots) || (spanningIndex < 0 && len(parts) != len(slots)) {
+		return nil, fmt.Errorf("tag %q does not fit pattern %q", tag, pattern)
 	}
 
-	relativePath = replaceLocaleWithTokens(filepath.ToSlash(relativePath), pattern)
-	relativePath = strings.TrimSuffix(relativePath, filepath.Ext(relativePath))
-	return strings.ReplaceAll(relativePath, "/", "__"), nil
+	values := make([]string, len(slots))
+	for i := range slots {
+		switch {
+		case spanningIndex < 0 || i < spanningIndex:
+			values[i] = parts[i]
+		case i == spanningIndex:
+			values[i] = strings.Join(parts[i:len(parts)-(len(slots)-1-i)], "/")
+		default:
+			values[i] = parts[len(parts)-(len(slots)-i)]
+		}
+	}
+	return values, nil
 }
 
-// FilePathFromTag is the inverse of TagFromFilePath, without the extension.
-// ponytail: lossy for names containing "__" or ending/starting with "_" next to a separator.
-func FilePathFromTag(tag, localeName, localeCode string) string {
-	path := strings.ReplaceAll(tag, "__", "/")
-	path = strings.ReplaceAll(path, LocaleNameToken, localeName)
-	return strings.ReplaceAll(path, LocaleCodeToken, localeCode)
-}
-
-// ResolveTags replaces <file_path> in a tags param with the tag derived from filePath.
-func ResolveTags(tags optional.String, filePath, pattern string) (optional.String, error) {
-	if !ContainsFilePathPlaceholder(tags.Value()) {
-		return tags, nil
-	}
-
-	tag, err := TagFromFilePath(filePath, pattern)
-	if err != nil {
-		return optional.EmptyString(), err
-	}
-
-	return optional.NewString(strings.ReplaceAll(tags.Value(), filePathPlaceholder, tag)), nil
+// FillSlots replaces the slots of pattern by values, in order.
+func FillSlots(pattern string, values []string) string {
+	index := 0
+	return slotRegexp.ReplaceAllStringFunc(pattern, func(string) string {
+		value := values[index]
+		index++
+		return value
+	})
 }

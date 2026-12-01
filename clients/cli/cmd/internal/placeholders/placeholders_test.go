@@ -1,11 +1,8 @@
 package placeholders
 
 import (
-	"os"
-	"path/filepath"
+	"reflect"
 	"testing"
-
-	"github.com/antihax/optional"
 )
 
 func TestResolve(t *testing.T) {
@@ -145,66 +142,117 @@ func areEqual(got, want map[string]string) bool {
 	return true
 }
 
-func TestResolveTags(t *testing.T) {
-	currentDir, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
+func TestSlotsRoundTrip(t *testing.T) {
+	tests := []struct {
+		path, pattern, tag string
+		slots              []string
+	}{
+		{
+			"Modules/Auth/Passkey/Resources/Strings/en.lproj/Passkey.strings",
+			"./Modules/{module}/Resources/Strings/<locale_name>.lproj/{name}.strings",
+			"Auth__Passkey__Passkey", []string{"Auth/Passkey", "Passkey"},
+		},
+		{
+			"locales/something/a/en.lang/data.json",
+			"./locales/{path}/<locale_name>.lang/data.json",
+			"something__a", []string{"something/a"},
+		},
+		{
+			"locales/another/structure/de.lang/data.json",
+			"./locales/{path}/<locale_name>.lang/data.json",
+			"another__structure", []string{"another/structure"},
+		},
+		{
+			"app/values-fr/Widget_Item.xml",
+			"app/values-<locale_code>/{name}.xml",
+			"Widget_Item", []string{"Widget_Item"},
+		},
 	}
-	path := filepath.Join(currentDir, "Auth", "Login", "Widget.json")
-
-	tests := map[string]string{
-		"<file_path>":        "Auth__Login__Widget",
-		"shared,<file_path>": "shared,Auth__Login__Widget",
-		"plain":              "plain",
-		"":                   "",
-	}
-	for input, expected := range tests {
-		got, err := ResolveTags(optional.NewString(input), path, "")
+	for _, test := range tests {
+		match, err := MatchSlots(test.path, test.pattern)
 		if err != nil {
-			t.Fatal(err)
+			t.Fatalf("%s: %v", test.path, err)
 		}
-		if got.Value() != expected {
-			t.Errorf("ResolveTags(%q) = %q, want %q", input, got.Value(), expected)
+		if !reflect.DeepEqual(match.Slots, test.slots) {
+			t.Errorf("%s: slots = %v, want %v", test.path, match.Slots, test.slots)
 		}
-	}
-
-	unset, err := ResolveTags(optional.EmptyString(), path, "")
-	if err != nil || unset.IsSet() {
-		t.Errorf("unset tags must stay unset, got %v, %v", unset, err)
+		tag, err := match.Tag()
+		if err != nil || tag != test.tag {
+			t.Errorf("%s: tag = %q (%v), want %q", test.path, tag, err, test.tag)
+		}
+		values, err := SlotsFromTag(tag, test.pattern)
+		if err != nil || !reflect.DeepEqual(values, test.slots) {
+			t.Errorf("%s: SlotsFromTag = %v (%v), want %v", test.path, values, err, test.slots)
+		}
 	}
 }
 
-func TestFilePathFromTag(t *testing.T) {
-	if got := FilePathFromTag("Auth__Login__Widget_Item", "en", "en"); got != "Auth/Login/Widget_Item" {
-		t.Errorf("FilePathFromTag = %q", got)
-	}
-}
-
-func TestTagWithLocaleRoundTrip(t *testing.T) {
-	currentDir, err := os.Getwd()
+func TestMatchSlotsLocalePlaceholders(t *testing.T) {
+	match, err := MatchSlots("Modules/Auth/Strings/de.lproj/X.strings", "./Modules/{module}/Strings/<locale_name>.lproj/{name}.strings")
 	if err != nil {
 		t.Fatal(err)
 	}
-	pattern := "./Modules/**/Strings/<locale_name>.lproj/*.strings"
-	tests := map[string]string{
-		"Modules/Auth/Passkey/Strings/en.lproj/Passkey.strings": "Modules__Auth__Passkey__Strings__LOCALE_NAME.lproj__Passkey",
-		"Modules/Auth/Strings/de.lproj/Passkey.strings":         "Modules__Auth__Strings__LOCALE_NAME.lproj__Passkey",
+	if match.Placeholders["locale_name"] != "de" {
+		t.Errorf("placeholders = %v", match.Placeholders)
 	}
-	for relative, expectedTag := range tests {
-		tag, err := TagFromFilePath(filepath.Join(currentDir, relative), pattern)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if tag != expectedTag {
-			t.Errorf("tag = %q, want %q", tag, expectedTag)
-		}
-		if got := FilePathFromTag(tag, "en", "en") + ".strings"; !ContainsLocaleToken(tag) || got != "Modules/Auth/Passkey/Strings/en.lproj/Passkey.strings" && got != "Modules/Auth/Strings/en.lproj/Passkey.strings" {
-			t.Errorf("round trip = %q", got)
-		}
+	if _, err := MatchSlots("Other/x.strings", "./Modules/{module}/{name}.strings"); err == nil {
+		t.Error("a path outside the pattern must not match")
 	}
+}
 
-	codeTag, err := TagFromFilePath(filepath.Join(currentDir, "res/values-fr/strings.xml"), "res/values-<locale_code>/strings.xml")
-	if err != nil || codeTag != "res__values-LOCALE_CODE__strings" {
-		t.Errorf("code tag = %q, %v", codeTag, err)
+func TestSlotsFromTagRejectsNonFittingTags(t *testing.T) {
+	pattern := "./{module}/<locale_name>/{name}.json"
+	for _, tag := range []string{"single", "", "a____b"} {
+		if _, err := SlotsFromTag(tag, pattern); err == nil {
+			t.Errorf("tag %q should not fit", tag)
+		}
+	}
+	if values, err := SlotsFromTag("a__b__c__d", pattern); err != nil || !reflect.DeepEqual(values, []string{"a/b/c", "d"}) {
+		t.Errorf("values = %v, %v", values, err)
+	}
+}
+
+func TestTagRejectsSeparatorInValues(t *testing.T) {
+	match, err := MatchSlots("a__b/en.json", "{name}/<locale_name>.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := match.Tag(); err == nil {
+		t.Error("a value containing __ cannot be turned back from a tag")
+	}
+}
+
+func TestValidateSlots(t *testing.T) {
+	valid := []string{"./a/{x}/en.json", "./{x}/<locale_name>/{y}.json", "./plain/<locale_name>.json"}
+	invalid := map[string]string{
+		"./{x}/{x}.json":   "duplicate",
+		"./{a}/{b}/x.json": "two spanning slots",
+		"./{a}{b}.json":    "adjacent slots",
+		"./{a}/<tag>.json": "tag placeholder",
+		"./{a}/**/x.json":  "double star",
+	}
+	for _, pattern := range valid {
+		if err := ValidateSlots(pattern); err != nil {
+			t.Errorf("%s: %v", pattern, err)
+		}
+	}
+	for pattern, reason := range invalid {
+		if err := ValidateSlots(pattern); err == nil {
+			t.Errorf("%s should be invalid (%s)", pattern, reason)
+		}
+	}
+}
+
+func TestToGlobbingPatternWithSlots(t *testing.T) {
+	got := ToGlobbingPattern("./Modules/{module}/Strings/<locale_name>.lproj/{name}.strings")
+	if want := "./Modules/**/Strings/*.lproj/*.strings"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestFillSlots(t *testing.T) {
+	got := FillSlots("./Modules/{module}/{name}.strings", []string{"Auth/Passkey", "Passkey"})
+	if want := "./Modules/Auth/Passkey/Passkey.strings"; got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/antihax/optional"
@@ -51,6 +52,7 @@ func (target *Target) CheckPreconditions() error {
 		containsDuplicatePlaceholders,
 		containsAmbiguousLocaleInformation,
 		containsInvalidTagInformation,
+		containsInvalidSlots,
 	}
 
 	for _, precondition := range preconditions {
@@ -71,7 +73,7 @@ func containsStars(target *Target) error {
 
 func containsDuplicatePlaceholders(target *Target) error {
 	duplicatedPlaceholders := []string{}
-	for _, name := range []string{"<locale_name>", "<locale_code>", "<tag>", "<file_path>"} {
+	for _, name := range []string{"<locale_name>", "<locale_code>", "<tag>"} {
 		if strings.Count(target.File, name) > 1 {
 			duplicatedPlaceholders = append(duplicatedPlaceholders, name)
 		}
@@ -86,7 +88,7 @@ func containsDuplicatePlaceholders(target *Target) error {
 }
 
 func containsAmbiguousLocaleInformation(target *Target) error {
-	if target.GetLocaleID() == "" && !placeholders.ContainsLocalePlaceholder(target.File) && !target.tagsCarryLocale() {
+	if target.GetLocaleID() == "" && !placeholders.ContainsLocalePlaceholder(target.File) {
 		// need more locale information
 		return fmt.Errorf("Could not find any locale information. Please specify a 'locale_id' in your params or provide a placeholder (<locale_code|locale_name>)")
 	} else if target.GetLocaleID() != "" && placeholders.ContainsLocalePlaceholder(target.File) {
@@ -98,11 +100,15 @@ func containsAmbiguousLocaleInformation(target *Target) error {
 }
 
 func containsInvalidTagInformation(target *Target) error {
-	if len(target.GetTags()) == 0 && (placeholders.ContainsTagPlaceholder(target.File) || placeholders.ContainsFilePathPlaceholder(target.File)) {
+	if len(target.GetTags()) == 0 && (placeholders.ContainsTagPlaceholder(target.File) || placeholders.ContainsSlots(target.File)) {
 		// tag provided but no params
-		return fmt.Errorf("Using <tag> or <file_path> placeholder but no tags were provided. Please specify 'tags: \"my_tag\"' in the params section.")
+		return fmt.Errorf("Using <tag> or {slot} placeholders but no tags were provided. Please specify 'tags: \"my_tag\"' in the params section.")
 	}
 	return nil
+}
+
+func containsInvalidSlots(target *Target) error {
+	return placeholders.ValidateSlots(target.File)
 }
 
 func (target *Target) localeForRemote() (*phrase.Locale, error) {
@@ -115,7 +121,16 @@ func (target *Target) localeForRemote() (*phrase.Locale, error) {
 }
 
 func (target *Target) ReplacePlaceholders(localeFile *LocaleFile) (string, error) {
-	absPath, err := filepath.Abs(target.File)
+	file := target.File
+	if placeholders.ContainsSlots(file) {
+		values, err := placeholders.SlotsFromTag(localeFile.Tag, file)
+		if err != nil {
+			return "", err
+		}
+		file = placeholders.FillSlots(file, values)
+	}
+
+	absPath, err := filepath.Abs(file)
 	if err != nil {
 		return "", err
 	}
@@ -123,7 +138,6 @@ func (target *Target) ReplacePlaceholders(localeFile *LocaleFile) (string, error
 	path := strings.Replace(absPath, "<locale_name>", ApplyLocaleMapping(target.LocaleMapping, localeFile.Name), -1)
 	path = strings.Replace(path, "<locale_code>", localeFile.Code, -1)
 	path = strings.Replace(path, "<tag>", localeFile.Tag, -1)
-	path = strings.Replace(path, "<file_path>", placeholders.FilePathFromTag(localeFile.Tag, ApplyLocaleMapping(target.LocaleMapping, localeFile.Name), localeFile.Code), -1)
 
 	return path, nil
 }
@@ -211,38 +225,55 @@ func TargetsFromConfig(config phrase.Config) (Targets, error) {
 	return validTargets, nil
 }
 
-// expandWildcardTags replaces tags: "*" by all tags of the project. It needs a
-// <tag> or <file_path> placeholder in the file pattern to know where to write each tag.
+// expandWildcardTags replaces tag entries containing "*" by the matching tags of the
+// project: tags: "*" is all tags, tags: "Auth__*" only those starting with Auth__.
+// It needs a <tag> or {slot} placeholder in the file pattern to know where to write
+// each tag. With slots, tags that do not fit the slot count are left out.
 func (target *Target) expandWildcardTags(client *phrase.APIClient) error {
-	if target.Params == nil || strings.TrimSpace(target.Params.Tags.Value()) != "*" {
+	if target.Params == nil || !strings.Contains(target.Params.Tags.Value(), "*") {
 		return nil
 	}
-	if !placeholders.ContainsTagPlaceholder(target.File) && !placeholders.ContainsFilePathPlaceholder(target.File) {
-		return fmt.Errorf("tags: \"*\" requires a <tag> or <file_path> placeholder in the file pattern %q", target.File)
+	if !placeholders.ContainsTagPlaceholder(target.File) && !placeholders.ContainsSlots(target.File) {
+		return fmt.Errorf("tags with \"*\" require a <tag> or {slot} placeholder in the file pattern %q", target.File)
 	}
 
 	names, err := RemoteTagNames(client, target.ProjectID, target.GetBranch())
 	if err != nil {
 		return err
 	}
-	if len(names) == 0 {
-		return fmt.Errorf("could not find any tags for project %q", target.ProjectID)
+
+	expanded := []string{}
+	seen := map[string]bool{}
+	add := func(name string) {
+		if !seen[name] {
+			seen[name] = true
+			expanded = append(expanded, name)
+		}
+	}
+	for _, entry := range target.GetTags() {
+		if !strings.Contains(entry, "*") {
+			add(entry)
+			continue
+		}
+		glob := regexp.MustCompile("^" + strings.ReplaceAll(regexp.QuoteMeta(entry), `\*`, ".*") + "$")
+		for _, name := range names {
+			if glob.MatchString(name) && target.tagFitsPattern(name) {
+				add(name)
+			}
+		}
+	}
+	if len(expanded) == 0 {
+		return fmt.Errorf("could not find any tags matching %q for project %q", target.Params.Tags.Value(), target.ProjectID)
 	}
 
-	target.Params.Tags = optional.NewString(strings.Join(names, ","))
+	target.Params.Tags = optional.NewString(strings.Join(expanded, ","))
 	return nil
 }
 
-// tagsCarryLocale reports whether <file_path> tags encode the locale, so the
-// locale does not need its own placeholder in the file pattern.
-func (target *Target) tagsCarryLocale() bool {
-	if !placeholders.ContainsFilePathPlaceholder(target.File) {
-		return false
+func (target *Target) tagFitsPattern(tag string) bool {
+	if !placeholders.ContainsSlots(target.File) {
+		return true
 	}
-	for _, tag := range target.GetTags() {
-		if placeholders.ContainsLocaleToken(tag) {
-			return true
-		}
-	}
-	return false
+	_, err := placeholders.SlotsFromTag(tag, target.File)
+	return err == nil
 }

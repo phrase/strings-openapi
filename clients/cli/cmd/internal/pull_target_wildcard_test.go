@@ -46,7 +46,7 @@ func TestExpandWildcardTags(t *testing.T) {
 		return &Target{File: file, ProjectID: "proj1", Params: params}
 	}
 
-	target := newTarget("./<file_path>.json", "*")
+	target := newTarget("./{group}/{name}.json", "*")
 	if err := target.expandWildcardTags(client); err != nil {
 		t.Fatal(err)
 	}
@@ -63,8 +63,21 @@ func TestExpandWildcardTags(t *testing.T) {
 		}
 	}
 
-	explicit := newTarget("./<file_path>.json", "A,B")
-	if err := explicit.expandWildcardTags(client); err != nil || explicit.Params.Tags.Value() != "A,B" {
+	filtered := newTarget("./{group}/{name}.json", "Tag__30*")
+	if err := filtered.expandWildcardTags(client); err != nil {
+		t.Fatal(err)
+	}
+	if got := filtered.Params.Tags.Value(); got != "Tag__30,Tag__300,Tag__301,Tag__302,Tag__303,Tag__304" {
+		t.Errorf("filtered tags = %q", got)
+	}
+
+	tagsWithoutSlotFit := newTarget("./{a}/{b}/<locale_name>/{c}.json", "*")
+	if err := tagsWithoutSlotFit.expandWildcardTags(client); err == nil {
+		t.Error("tags with two parts cannot fill three slots, expected an error")
+	}
+
+	explicit := newTarget("./{group}/{name}.json", "A__B")
+	if err := explicit.expandWildcardTags(client); err != nil || explicit.Params.Tags.Value() != "A__B" {
 		t.Errorf("explicit tags must stay untouched, got %q, %v", explicit.Params.Tags.Value(), err)
 	}
 
@@ -73,34 +86,45 @@ func TestExpandWildcardTags(t *testing.T) {
 	}
 }
 
-func TestLocaleFilesFromLocaleTokenTags(t *testing.T) {
+func TestLocaleFilesFromSlots(t *testing.T) {
 	params := &PullParams{}
-	params.Tags = optional.NewString("Mod__Strings__LOCALE_NAME.lproj__Passkey,Mod__NoLocale")
+	params.Tags = optional.NewString("Auth__Passkey__Passkey,Billing__Invoice")
 	target := &Target{
-		File:          "./<file_path>.strings",
+		File:          "./Modules/{module}/Strings/<locale_name>.lproj/{name}.strings",
 		ProjectID:     "proj1",
 		Params:        params,
 		RemoteLocales: []*phrase.Locale{{Id: "1", Name: "en", Code: "en"}, {Id: "2", Name: "de", Code: "de"}},
 	}
 
-	if err := containsAmbiguousLocaleInformation(target); err != nil {
-		t.Fatalf("locale information must come from the tag: %v", err)
+	if err := target.CheckPreconditions(); err != nil {
+		t.Fatal(err)
 	}
-
 	files, err := target.LocaleFiles()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 2 {
-		t.Fatalf("got %d files, want 2 (tag without locale part is skipped)", len(files))
+
+	want := []string{
+		"Modules/Auth/Passkey/Strings/en.lproj/Passkey.strings",
+		"Modules/Billing/Strings/en.lproj/Invoice.strings",
+		"Modules/Auth/Passkey/Strings/de.lproj/Passkey.strings",
+		"Modules/Billing/Strings/de.lproj/Invoice.strings",
 	}
-	for i, locale := range []string{"en", "de"} {
-		want := "Mod/Strings/" + locale + ".lproj/Passkey.strings"
-		if got := files[i].RelPath(); got != want {
-			t.Errorf("path = %q, want %q", got, want)
+	if len(files) != len(want) {
+		t.Fatalf("got %d files, want %d", len(files), len(want))
+	}
+	for i, file := range files {
+		if file.RelPath() != want[i] {
+			t.Errorf("path = %q, want %q", file.RelPath(), want[i])
 		}
-		if files[i].Tag != "Mod__Strings__LOCALE_NAME.lproj__Passkey" {
-			t.Errorf("tag filter = %q", files[i].Tag)
-		}
+	}
+	if files[0].Tag != "Auth__Passkey__Passkey" || files[1].Tag != "Billing__Invoice" {
+		t.Errorf("tags used as download filter: %q, %q", files[0].Tag, files[1].Tag)
+	}
+
+	badTag := &Target{File: target.File, ProjectID: "proj1", Params: &PullParams{}, RemoteLocales: target.RemoteLocales}
+	badTag.Params.Tags = optional.NewString("only_one_part")
+	if _, err := badTag.LocaleFiles(); err == nil {
+		t.Error("a tag that does not fit the slots must be an error")
 	}
 }

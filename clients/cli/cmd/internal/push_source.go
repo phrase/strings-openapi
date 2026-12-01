@@ -150,6 +150,10 @@ func (source *Source) CheckPreconditions() error {
 		return err
 	}
 
+	if err := placeholders.ValidateSlots(source.File); err != nil {
+		return err
+	}
+
 	duplicatedPlaceholders := []string{}
 	for _, name := range []string{"<locale_name>", "<locale_code>", "<tag>"} {
 		if strings.Count(source.File, name) > 1 {
@@ -208,12 +212,6 @@ func (source *Source) uploadFile(client *phrase.APIClient, localeFile *LocaleFil
 			params.LocaleId = optional.NewString(localeFile.Code)
 		}
 	}
-	resolvedTags, err := placeholders.ResolveTags(params.Tags, localeFile.Path, source.File)
-	if err != nil {
-		return nil, err
-	}
-	params.Tags = resolvedTags
-
 	if localeFile.Tag != "" {
 		var v string
 		if params.Tags.IsSet() {
