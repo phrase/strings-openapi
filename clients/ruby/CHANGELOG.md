@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.37.1](https://github.com/phrase/strings-openapi/compare/ruby-v4.37.0...ruby-v4.37.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **API:** allow empty translation content on create #STRINGS-3658 ([#1409](https://github.com/phrase/strings-openapi/issues/1409)) ([5fefe21](https://github.com/phrase/strings-openapi/commit/5fefe2154155e529c0958f9376990189b5c58a1f))
+
 ## [4.37.0](https://github.com/phrase/strings-openapi/compare/ruby-v4.36.0...ruby-v4.37.0) (2026-11-24)
 
 
