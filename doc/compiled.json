@@ -29098,8 +29098,9 @@
                     "example": "abcd1234cdef1234abcd1234cdef1234"
                   },
                   "content": {
-                    "description": "Translation content",
+                    "description": "Translation content. Send an empty string or `null` to create the translation with empty content. The Phrase CLI drops `null` values before sending, so use an empty string there.",
                     "type": "string",
+                    "nullable": true,
                     "example": "My translation"
                   },
                   "plural_suffix": {
