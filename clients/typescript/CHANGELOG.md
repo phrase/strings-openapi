@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.36.1](https://github.com/phrase/strings-openapi/compare/typescript-v3.36.0...typescript-v3.36.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **API:** allow empty translation content on create #STRINGS-3658 ([#1409](https://github.com/phrase/strings-openapi/issues/1409)) ([5fefe21](https://github.com/phrase/strings-openapi/commit/5fefe2154155e529c0958f9376990189b5c58a1f))
+
 ## [3.36.0](https://github.com/phrase/strings-openapi/compare/typescript-v3.35.0...typescript-v3.36.0) (2026-11-24)
 
 
