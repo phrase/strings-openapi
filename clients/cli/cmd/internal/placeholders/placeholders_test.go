@@ -150,22 +150,22 @@ func TestSlotsRoundTrip(t *testing.T) {
 		{
 			"Modules/Auth/Passkey/Resources/Strings/en.lproj/Passkey.strings",
 			"./Modules/{module}/Resources/Strings/<locale_name>.lproj/{name}.strings",
-			"Auth__Passkey__Passkey", []string{"Auth/Passkey", "Passkey"},
+			"FILE.Auth__Passkey__Passkey", []string{"Auth/Passkey", "Passkey"},
 		},
 		{
 			"locales/something/a/en.lang/data.json",
 			"./locales/{path}/<locale_name>.lang/data.json",
-			"something__a", []string{"something/a"},
+			"FILE.something__a", []string{"something/a"},
 		},
 		{
 			"locales/another/structure/de.lang/data.json",
 			"./locales/{path}/<locale_name>.lang/data.json",
-			"another__structure", []string{"another/structure"},
+			"FILE.another__structure", []string{"another/structure"},
 		},
 		{
 			"app/values-fr/Widget_Item.xml",
 			"app/values-<locale_code>/{name}.xml",
-			"Widget_Item", []string{"Widget_Item"},
+			"FILE.Widget_Item", []string{"Widget_Item"},
 		},
 	}
 	for _, test := range tests {
@@ -202,12 +202,12 @@ func TestMatchSlotsLocalePlaceholders(t *testing.T) {
 
 func TestSlotsFromTagRejectsNonFittingTags(t *testing.T) {
 	pattern := "./{module}/<locale_name>/{name}.json"
-	for _, tag := range []string{"single", "", "a____b"} {
+	for _, tag := range []string{"FILE.single", "FILE.", "FILE.a____b", "a__b__c", "Other.a__b__c"} {
 		if _, err := SlotsFromTag(tag, pattern); err == nil {
 			t.Errorf("tag %q should not fit", tag)
 		}
 	}
-	if values, err := SlotsFromTag("a__b__c__d", pattern); err != nil || !reflect.DeepEqual(values, []string{"a/b/c", "d"}) {
+	if values, err := SlotsFromTag("FILE.a__b__c__d", pattern); err != nil || !reflect.DeepEqual(values, []string{"a/b/c", "d"}) {
 		t.Errorf("values = %v, %v", values, err)
 	}
 }

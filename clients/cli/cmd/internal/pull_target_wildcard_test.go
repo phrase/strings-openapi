@@ -25,8 +25,12 @@ func TestExpandWildcardTags(t *testing.T) {
 			w.Header().Set("Link", fmt.Sprintf("<http://%s/projects/proj1/tags?page=%d>; rel=next", r.Host, page+1))
 		}
 		items := []string{}
+		if page == 1 {
+			// tags created by hand, they must never be treated as file tags
+			items = append(items, `{"name":"release"}`, `{"name":"a__b"}`)
+		}
 		for i := first; i < last; i++ {
-			items = append(items, fmt.Sprintf(`{"name":"Tag__%d"}`, i))
+			items = append(items, fmt.Sprintf(`{"name":"FILE.Tag__%d"}`, i))
 		}
 		fmt.Fprintf(w, "[%s]", strings.Join(items, ","))
 	}))
@@ -51,7 +55,7 @@ func TestExpandWildcardTags(t *testing.T) {
 		t.Fatal(err)
 	}
 	names := strings.Split(target.Params.Tags.Value(), ",")
-	if len(names) != totalTags || names[0] != "Tag__0" || names[totalTags-1] != "Tag__304" {
+	if len(names) != totalTags || names[0] != "FILE.Tag__0" || names[totalTags-1] != "FILE.Tag__304" {
 		t.Errorf("got %d tags (%v ... %v), want %d", len(names), names[0], names[len(names)-1], totalTags)
 	}
 	if len(queries) != 4 {
@@ -63,11 +67,11 @@ func TestExpandWildcardTags(t *testing.T) {
 		}
 	}
 
-	filtered := newTarget("./{group}/{name}.json", "Tag__30*")
+	filtered := newTarget("./{group}/{name}.json", "FILE.Tag__30*")
 	if err := filtered.expandWildcardTags(client); err != nil {
 		t.Fatal(err)
 	}
-	if got := filtered.Params.Tags.Value(); got != "Tag__30,Tag__300,Tag__301,Tag__302,Tag__303,Tag__304" {
+	if got := filtered.Params.Tags.Value(); got != "FILE.Tag__30,FILE.Tag__300,FILE.Tag__301,FILE.Tag__302,FILE.Tag__303,FILE.Tag__304" {
 		t.Errorf("filtered tags = %q", got)
 	}
 
@@ -95,8 +99,8 @@ func TestExpandWildcardTags(t *testing.T) {
 		t.Error("tags with two parts cannot fill three slots, expected an error")
 	}
 
-	explicit := newTarget("./{group}/{name}.json", "A__B")
-	if err := explicit.expandWildcardTags(client); err != nil || explicit.Params.Tags.Value() != "A__B" {
+	explicit := newTarget("./{group}/{name}.json", "FILE.A__B")
+	if err := explicit.expandWildcardTags(client); err != nil || explicit.Params.Tags.Value() != "FILE.A__B" {
 		t.Errorf("explicit tags must stay untouched, got %q, %v", explicit.Params.Tags.Value(), err)
 	}
 
@@ -107,7 +111,7 @@ func TestExpandWildcardTags(t *testing.T) {
 
 func TestLocaleFilesFromSlots(t *testing.T) {
 	params := &PullParams{}
-	params.Tags = optional.NewString("Auth__Passkey__Passkey,Billing__Invoice")
+	params.Tags = optional.NewString("FILE.Auth__Passkey__Passkey,FILE.Billing__Invoice")
 	target := &Target{
 		File:          "./Modules/{module}/Strings/<locale_name>.lproj/{name}.strings",
 		ProjectID:     "proj1",
@@ -137,12 +141,12 @@ func TestLocaleFilesFromSlots(t *testing.T) {
 			t.Errorf("path = %q, want %q", file.RelPath(), want[i])
 		}
 	}
-	if files[0].Tag != "Auth__Passkey__Passkey" || files[1].Tag != "Billing__Invoice" {
+	if files[0].Tag != "FILE.Auth__Passkey__Passkey" || files[1].Tag != "FILE.Billing__Invoice" {
 		t.Errorf("tags used as download filter: %q, %q", files[0].Tag, files[1].Tag)
 	}
 
 	badTag := &Target{File: target.File, ProjectID: "proj1", Params: &PullParams{}, RemoteLocales: target.RemoteLocales}
-	badTag.Params.Tags = optional.NewString("only_one_part")
+	badTag.Params.Tags = optional.NewString("FILE.only_one_part")
 	if _, err := badTag.LocaleFiles(); err == nil {
 		t.Error("a tag that does not fit the slots must be an error")
 	}

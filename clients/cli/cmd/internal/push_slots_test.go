@@ -43,7 +43,7 @@ func TestSourceLocaleFilesFromSlots(t *testing.T) {
 		got = append(got, file.Name+" "+file.Tag)
 	}
 	sort.Strings(got)
-	want := []string{"de Auth__Passkey__Passkey", "en Auth__Passkey__Passkey", "en Billing__Invoice"}
+	want := []string{"de FILE.Auth__Passkey__Passkey", "en FILE.Auth__Passkey__Passkey", "en FILE.Billing__Invoice"}
 	if len(got) != len(want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}

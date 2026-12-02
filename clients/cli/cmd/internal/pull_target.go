@@ -226,10 +226,10 @@ func TargetsFromConfig(config phrase.Config) (Targets, error) {
 }
 
 // expandWildcardTags replaces tag entries containing "*" by the matching tags of the
-// project: tags: "*" is all tags, tags: "Auth__*" only those starting with Auth__.
+// project: tags: "*" is all tags, tags: "FILE.Auth__*" only those starting with FILE.Auth__.
 // With {slot} placeholders in the file pattern, omitting tags means all tags that
-// fit the slots. Both need a <tag> or {slot} placeholder in the file pattern to know
-// where to write each tag. With slots, tags that do not fit the slot count are left out.
+// fit the slots (tags start with FILE.). Both need a <tag> or {slot} placeholder in the file pattern to know
+// where to write each tag. With slots, tags without the FILE. prefix or with the wrong slot count are left out.
 func (target *Target) expandWildcardTags(client *phrase.APIClient) error {
 	hasSlots := placeholders.ContainsSlots(target.File)
 	entries := target.GetTags()

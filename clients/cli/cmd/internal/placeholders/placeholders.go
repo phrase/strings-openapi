@@ -115,7 +115,12 @@ func ResolveTranslationKeyPrefix(translationKeyPrefix optional.String, filePath 
 	return translationKeyPrefix, nil
 }
 
-const tagSeparator = "__"
+const (
+	// TagPrefix marks tags that were derived from file paths, so they can be told
+	// apart from tags that were created by hand.
+	TagPrefix    = "FILE."
+	tagSeparator = "__"
+)
 
 var (
 	slotRegexp         = regexp.MustCompile(`\{([A-Za-z_][A-Za-z0-9_]*)\}`)
@@ -205,7 +210,7 @@ type SlotMatch struct {
 	Slots []string
 }
 
-// Tag joins the slot values into a tag: Auth/Login + Widget becomes Auth__Login__Widget.
+// Tag joins the slot values into a tag: Auth/Login + Widget becomes FILE.Auth__Login__Widget.
 func (match SlotMatch) Tag() (string, error) {
 	parts := []string{}
 	for _, value := range match.Slots {
@@ -216,7 +221,7 @@ func (match SlotMatch) Tag() (string, error) {
 			parts = append(parts, folder)
 		}
 	}
-	return strings.Join(parts, tagSeparator), nil
+	return TagPrefix + strings.Join(parts, tagSeparator), nil
 }
 
 // MatchSlots matches path against pattern, which may contain slots,
@@ -283,7 +288,10 @@ func MatchSlots(path, pattern string) (SlotMatch, error) {
 func SlotsFromTag(tag, pattern string) ([]string, error) {
 	pattern = filepath.ToSlash(filepath.Clean(pattern))
 	slots := slotsOf(pattern)
-	parts := strings.Split(tag, tagSeparator)
+	if !strings.HasPrefix(tag, TagPrefix) {
+		return nil, fmt.Errorf("tag %q does not start with %q", tag, TagPrefix)
+	}
+	parts := strings.Split(strings.TrimPrefix(tag, TagPrefix), tagSeparator)
 	for _, part := range parts {
 		if part == "" {
 			return nil, fmt.Errorf("tag %q does not fit pattern %q", tag, pattern)
