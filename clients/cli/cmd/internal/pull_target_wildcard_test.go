@@ -71,6 +71,25 @@ func TestExpandWildcardTags(t *testing.T) {
 		t.Errorf("filtered tags = %q", got)
 	}
 
+	omitted := &Target{File: "./{group}/{name}.json", ProjectID: "proj1"}
+	if err := omitted.expandWildcardTags(client); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(strings.Split(omitted.Params.Tags.Value(), ",")); got != totalTags {
+		t.Errorf("omitted tags with slots: got %d tags, want all %d", got, totalTags)
+	}
+
+	noSlots := &Target{File: "./<tag>.json", ProjectID: "proj1"}
+	if err := noSlots.expandWildcardTags(client); err != nil || noSlots.Params != nil {
+		t.Errorf("omitted tags without slots must stay untouched, got %v, %v", noSlots.Params, err)
+	}
+	if err := containsInvalidTagInformation(noSlots); err == nil {
+		t.Error("<tag> without tags must still be rejected")
+	}
+	if err := containsInvalidTagInformation(&Target{File: "./{group}/{name}.json"}); err != nil {
+		t.Errorf("slots without tags must be accepted: %v", err)
+	}
+
 	tagsWithoutSlotFit := newTarget("./{a}/{b}/<locale_name>/{c}.json", "*")
 	if err := tagsWithoutSlotFit.expandWildcardTags(client); err == nil {
 		t.Error("tags with two parts cannot fill three slots, expected an error")

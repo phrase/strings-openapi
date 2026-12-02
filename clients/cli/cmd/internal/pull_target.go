@@ -100,9 +100,9 @@ func containsAmbiguousLocaleInformation(target *Target) error {
 }
 
 func containsInvalidTagInformation(target *Target) error {
-	if len(target.GetTags()) == 0 && (placeholders.ContainsTagPlaceholder(target.File) || placeholders.ContainsSlots(target.File)) {
+	if len(target.GetTags()) == 0 && placeholders.ContainsTagPlaceholder(target.File) {
 		// tag provided but no params
-		return fmt.Errorf("Using <tag> or {slot} placeholders but no tags were provided. Please specify 'tags: \"my_tag\"' in the params section.")
+		return fmt.Errorf("Using <tag> placeholder but no tags were provided. Please specify 'tags: \"my_tag\"' in the params section.")
 	}
 	return nil
 }
@@ -227,13 +227,20 @@ func TargetsFromConfig(config phrase.Config) (Targets, error) {
 
 // expandWildcardTags replaces tag entries containing "*" by the matching tags of the
 // project: tags: "*" is all tags, tags: "Auth__*" only those starting with Auth__.
-// It needs a <tag> or {slot} placeholder in the file pattern to know where to write
-// each tag. With slots, tags that do not fit the slot count are left out.
+// With {slot} placeholders in the file pattern, omitting tags means all tags that
+// fit the slots. Both need a <tag> or {slot} placeholder in the file pattern to know
+// where to write each tag. With slots, tags that do not fit the slot count are left out.
 func (target *Target) expandWildcardTags(client *phrase.APIClient) error {
-	if target.Params == nil || !strings.Contains(target.Params.Tags.Value(), "*") {
+	hasSlots := placeholders.ContainsSlots(target.File)
+	entries := target.GetTags()
+	switch {
+	case hasSlots && len(entries) == 0:
+		entries = []string{"*"}
+	case target.Params != nil && strings.Contains(target.Params.Tags.Value(), "*"):
+	default:
 		return nil
 	}
-	if !placeholders.ContainsTagPlaceholder(target.File) && !placeholders.ContainsSlots(target.File) {
+	if !placeholders.ContainsTagPlaceholder(target.File) && !hasSlots {
 		return fmt.Errorf("tags with \"*\" require a <tag> or {slot} placeholder in the file pattern %q", target.File)
 	}
 
@@ -250,7 +257,7 @@ func (target *Target) expandWildcardTags(client *phrase.APIClient) error {
 			expanded = append(expanded, name)
 		}
 	}
-	for _, entry := range target.GetTags() {
+	for _, entry := range entries {
 		if !strings.Contains(entry, "*") {
 			add(entry)
 			continue
@@ -263,9 +270,12 @@ func (target *Target) expandWildcardTags(client *phrase.APIClient) error {
 		}
 	}
 	if len(expanded) == 0 {
-		return fmt.Errorf("could not find any tags matching %q for project %q", target.Params.Tags.Value(), target.ProjectID)
+		return fmt.Errorf("could not find any tags in project %q that match %q and fit the file pattern %q", target.ProjectID, strings.Join(entries, ","), target.File)
 	}
 
+	if target.Params == nil {
+		target.Params = &PullParams{}
+	}
 	target.Params.Tags = optional.NewString(strings.Join(expanded, ","))
 	return nil
 }
