@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.38.0](https://github.com/phrase/strings-openapi/compare/ruby-v4.37.1...ruby-v4.38.0) (2026-12-03)
+
+
+### Features
+
+* **API:** Adjust job_template_locale properties ([#772](https://github.com/phrase/strings-openapi/issues/772)) ([5f0370f](https://github.com/phrase/strings-openapi/commit/5f0370f3e036bc8e60ef4645acb6c9194e0be8c3))
+
 ## [4.37.1](https://github.com/phrase/strings-openapi/compare/ruby-v4.37.0...ruby-v4.37.1) (2026-12-01)
 
 
