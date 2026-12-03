@@ -348,3 +348,21 @@ func TestTagRejectsCharactersTheServerRewrites(t *testing.T) {
 		t.Errorf("tag = %q, %v", tag, err)
 	}
 }
+
+func TestMatchSlotsDottedNameNextToLocale(t *testing.T) {
+	pattern := "./i18n/{name}.<locale_code>.json"
+	for path, want := range map[string][2]string{
+		"i18n/my.page.en.json":  {"my.page", "en"},
+		"i18n/my.other.de.json": {"my.other", "de"},
+		"i18n/plain.en.json":    {"plain", "en"},
+	} {
+		match, err := MatchSlots(path, pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tag, err := match.Tag()
+		if err != nil || tag != "FILE."+want[0] || match.Placeholders["locale_code"] != want[1] {
+			t.Errorf("%s: tag %q, locale %q, %v", path, tag, match.Placeholders["locale_code"], err)
+		}
+	}
+}

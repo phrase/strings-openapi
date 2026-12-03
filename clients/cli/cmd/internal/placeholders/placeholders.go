@@ -248,8 +248,11 @@ func MatchSlots(path, pattern string) (SlotMatch, error) {
 		expression.WriteString(regexp.QuoteMeta(pattern[last:token[0]]))
 		text := pattern[token[0]:token[1]]
 		switch {
-		case text == "<locale_name>" || text == "<locale_code>" || text == "<tag>":
-			fmt.Fprintf(&expression, "(?P<%s>[^/]+)", text[1:len(text)-1])
+		case text == "<locale_name>" || text == "<locale_code>":
+			// no dots, otherwise the greedy locale swallows the dotted tail of a neighbouring slot ("my.page.en.json")
+			fmt.Fprintf(&expression, "(?P<%s>[^/.]+)", text[1:len(text)-1])
+		case text == "<tag>":
+			expression.WriteString("(?P<tag>[^/]+)")
 		case text == "**":
 			expression.WriteString(".*")
 		case text == "*":
