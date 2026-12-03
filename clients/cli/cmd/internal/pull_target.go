@@ -254,7 +254,12 @@ func (target *Target) expandWildcardTags(client *phrase.APIClient) error {
 		return fmt.Errorf("tags with \"*\" require a <tag> or {slot} placeholder in the file pattern %q", target.File)
 	}
 
-	names, err := RemoteTagNames(client, target.ProjectID, target.GetBranch())
+	// every tag derived from slots starts with the tag prefix, so the server can filter by it
+	prefix := ""
+	if hasSlots {
+		prefix = placeholders.TagPrefix
+	}
+	names, err := RemoteTagNames(client, target.ProjectID, target.GetBranch(), prefix)
 	if err != nil {
 		return err
 	}

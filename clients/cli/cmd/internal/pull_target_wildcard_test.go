@@ -62,7 +62,7 @@ func TestExpandWildcardTags(t *testing.T) {
 		t.Errorf("requests = %d, want 4 pages", len(queries))
 	}
 	for _, query := range queries {
-		if !strings.Contains(query, "exclude_system_tags=true") || !strings.Contains(query, "per_page=100") {
+		if !strings.Contains(query, "exclude_system_tags=true") || !strings.Contains(query, "per_page=100") || !strings.Contains(query, "q=FILE.") {
 			t.Errorf("unexpected query %q", query)
 		}
 	}
@@ -104,6 +104,21 @@ func TestExpandWildcardTags(t *testing.T) {
 	}
 	if singular.Params.Tag.IsSet() {
 		t.Errorf("expanded entries are in tags, tag must be cleared, got %q", singular.Params.Tag.Value())
+	}
+
+	requestsBefore := len(queries)
+	plainTags := &Target{File: "./<tag>.json", ProjectID: "proj1", Params: &PullParams{}}
+	plainTags.Params.Tags = optional.NewString("*")
+	if err := plainTags.expandWildcardTags(client); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(strings.Split(plainTags.Params.Tags.Value(), ",")); got != totalTags+2 {
+		t.Errorf("<tag> patterns have no prefix: got %d tags, want all %d", got, totalTags+2)
+	}
+	for _, query := range queries[requestsBefore:] {
+		if strings.Contains(query, "q=") {
+			t.Errorf("no prefix filter expected without slots, got %q", query)
+		}
 	}
 
 	tagsWithoutSlotFit := newTarget("./{a}/{b}/<locale_name>/{c}.json", "*")
