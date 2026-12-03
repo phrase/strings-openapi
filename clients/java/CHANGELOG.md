@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.35.0](https://github.com/phrase/strings-openapi/compare/java-v3.34.0...java-v3.35.0) (2026-12-03)
+
+
+### Features
+
+* **API:** Adjust job_template_locale properties ([#772](https://github.com/phrase/strings-openapi/issues/772)) ([5f0370f](https://github.com/phrase/strings-openapi/commit/5f0370f3e036bc8e60ef4645acb6c9194e0be8c3))
+
+
+### Bug Fixes
+
+* **API:** allow empty translation content on create #STRINGS-3658 ([#1409](https://github.com/phrase/strings-openapi/issues/1409)) ([5fefe21](https://github.com/phrase/strings-openapi/commit/5fefe2154155e529c0958f9376990189b5c58a1f))
+
 ## [3.34.0](https://github.com/phrase/strings-openapi/compare/java-v3.33.0...java-v3.34.0) (2026-11-24)
 
 
