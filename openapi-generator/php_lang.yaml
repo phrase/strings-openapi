@@ -2,7 +2,7 @@
 generatorName: php
 outputDir: clients/php
 invokerPackage: Phrase
-artifactVersion: 3.34.1
+artifactVersion: 3.35.0
 gitUserId: phrase
 gitRepoId: phrase-php
 packageName: phrase-php
