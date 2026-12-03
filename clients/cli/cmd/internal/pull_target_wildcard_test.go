@@ -199,6 +199,10 @@ func TestReplacePlaceholdersStaysInStaticDirectory(t *testing.T) {
 	if _, err := localeTarget.ReplacePlaceholders(&LocaleFile{Name: "de"}); err != nil {
 		t.Errorf("regular locale: %v", err)
 	}
+	rooted := &Target{File: "/<locale_name>.json"}
+	if _, err := rooted.ReplacePlaceholders(&LocaleFile{Name: "en"}); err != nil {
+		t.Errorf("pattern directly under /: %v", err)
+	}
 	flat := &Target{File: "./<locale_name>.json"}
 	if _, err := flat.ReplacePlaceholders(&LocaleFile{Name: "en"}); err != nil {
 		t.Errorf("pattern without static directory: %v", err)

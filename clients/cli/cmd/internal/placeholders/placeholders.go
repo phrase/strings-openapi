@@ -211,12 +211,18 @@ type SlotMatch struct {
 }
 
 // Tag joins the slot values into a tag: Auth/Login + Widget becomes FILE.Auth__Login__Widget.
+var tagPartRegexp = regexp.MustCompile(`^[a-zA-Z0-9_\-.]+$`)
+
 func (match SlotMatch) Tag() (string, error) {
 	parts := []string{}
 	for _, value := range match.Slots {
 		parts = append(parts, strings.Split(value, "/")...)
 	}
 	for i, part := range parts {
+		// the server turns every other character of a tag name into "_", which would break the round trip
+		if !tagPartRegexp.MatchString(part) {
+			return "", fmt.Errorf("%q contains characters other than letters, digits, \"_\", \"-\" and \".\", which tag names cannot hold", part)
+		}
 		if strings.Contains(part, tagSeparator) {
 			return "", fmt.Errorf("%q contains %q, which separates the parts of a tag", part, tagSeparator)
 		}

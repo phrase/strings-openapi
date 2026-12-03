@@ -145,7 +145,7 @@ func (target *Target) ReplacePlaceholders(localeFile *LocaleFile) (string, error
 	if err != nil {
 		return "", err
 	}
-	if !strings.HasPrefix(path, staticDirectory+string(filepath.Separator)) {
+	if !strings.HasPrefix(path, strings.TrimSuffix(staticDirectory, string(filepath.Separator))+string(filepath.Separator)) {
 		return "", fmt.Errorf("refusing to write %q: it is outside of %q", path, staticDirectory)
 	}
 

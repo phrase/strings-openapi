@@ -323,3 +323,28 @@ func TestStaticPrefix(t *testing.T) {
 		}
 	}
 }
+
+func TestTagRejectsCharactersTheServerRewrites(t *testing.T) {
+	pattern := "./Modules/{module}/Strings/<locale_name>.lproj/{name}.strings"
+	for _, path := range []string{
+		"Modules/My Module/Strings/en.lproj/X.strings",
+		"Modules/Auth/Strings/en.lproj/Auth&.strings",
+		"Modules/Modül/Strings/en.lproj/X.strings",
+		"Modules/Auth/Strings/en.lproj/Ünï.strings",
+	} {
+		match, err := MatchSlots(path, pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tag, err := match.Tag(); err == nil {
+			t.Errorf("%s must be rejected, got tag %q", path, tag)
+		}
+	}
+	match, err := MatchSlots("Modules/Au-th.v2/Strings/en.lproj/X_y.strings", pattern)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tag, err := match.Tag(); err != nil || tag != "FILE.Au-th.v2__X_y" {
+		t.Errorf("tag = %q, %v", tag, err)
+	}
+}
