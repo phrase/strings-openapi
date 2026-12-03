@@ -94,6 +94,18 @@ func TestExpandWildcardTags(t *testing.T) {
 		t.Errorf("slots without tags must be accepted: %v", err)
 	}
 
+	singular := &Target{File: "./{group}/{name}.json", ProjectID: "proj1", Params: &PullParams{}}
+	singular.Params.Tag = optional.NewString("FILE.Tag__30*")
+	if err := singular.expandWildcardTags(client); err != nil {
+		t.Fatal(err)
+	}
+	if got := singular.Params.Tags.Value(); got != "FILE.Tag__30,FILE.Tag__300,FILE.Tag__301,FILE.Tag__302,FILE.Tag__303,FILE.Tag__304" {
+		t.Errorf("wildcard in the singular tag param: tags = %q", got)
+	}
+	if singular.Params.Tag.IsSet() {
+		t.Errorf("expanded entries are in tags, tag must be cleared, got %q", singular.Params.Tag.Value())
+	}
+
 	tagsWithoutSlotFit := newTarget("./{a}/{b}/<locale_name>/{c}.json", "*")
 	if err := tagsWithoutSlotFit.expandWildcardTags(client); err == nil {
 		t.Error("tags with two parts cannot fill three slots, expected an error")
@@ -149,5 +161,31 @@ func TestLocaleFilesFromSlots(t *testing.T) {
 	badTag.Params.Tags = optional.NewString("FILE.only_one_part")
 	if _, err := badTag.LocaleFiles(); err == nil {
 		t.Error("a tag that does not fit the slots must be an error")
+	}
+}
+
+func TestReplacePlaceholdersStaysInStaticDirectory(t *testing.T) {
+	slotTarget := &Target{File: "./Modules/{module}/Strings/<locale_name>.lproj/{name}.strings"}
+	for _, tag := range []string{"FILE...__..__x", "FILE.a__.__x"} {
+		if _, err := slotTarget.ReplacePlaceholders(&LocaleFile{Name: "en", Tag: tag}); err == nil {
+			t.Errorf("tag %q must not produce a path", tag)
+		}
+	}
+	path, err := slotTarget.ReplacePlaceholders(&LocaleFile{Name: "en", Tag: "FILE.Auth__Passkey__X"})
+	if err != nil || !strings.HasSuffix(path, "/Modules/Auth/Passkey/Strings/en.lproj/X.strings") {
+		t.Errorf("path = %q, %v", path, err)
+	}
+
+	// second guard: a remote locale name must not leave the static directory either
+	localeTarget := &Target{File: "./Strings/<locale_name>.lproj/x.strings"}
+	if _, err := localeTarget.ReplacePlaceholders(&LocaleFile{Name: "../.."}); err == nil {
+		t.Error("a locale name with .. must not leave the static directory")
+	}
+	if _, err := localeTarget.ReplacePlaceholders(&LocaleFile{Name: "de"}); err != nil {
+		t.Errorf("regular locale: %v", err)
+	}
+	flat := &Target{File: "./<locale_name>.json"}
+	if _, err := flat.ReplacePlaceholders(&LocaleFile{Name: "en"}); err != nil {
+		t.Errorf("pattern without static directory: %v", err)
 	}
 }

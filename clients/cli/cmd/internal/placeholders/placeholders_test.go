@@ -256,3 +256,70 @@ func TestFillSlots(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestSlotsFromTagRejectsPathTraversal(t *testing.T) {
+	pattern := "./Modules/{module}/Strings/<locale_name>.lproj/{name}.strings"
+	for _, tag := range []string{"FILE...__..__x", "FILE.a__.__x", "FILE.a/b__c", `FILE.a\b__c`, "FILE.a__..", "FILE...__x"} {
+		if values, err := SlotsFromTag(tag, pattern); err == nil {
+			t.Errorf("tag %q must be rejected, got %v", tag, values)
+		}
+	}
+	if _, err := SlotsFromTag("FILE.a.b__c", pattern); err != nil {
+		t.Errorf("dots inside a name are fine: %v", err)
+	}
+}
+
+func TestTagRejectsUnderscoreNextToSeparator(t *testing.T) {
+	pattern := "./Modules/{module}/Strings/<locale_name>.lproj/{name}.strings"
+	rejected := []string{
+		"Modules/Auth_/Passkey/Strings/en.lproj/X.strings", // Auth___Passkey would split as Auth, _Passkey
+		"Modules/Auth/_Passkey/Strings/en.lproj/X.strings",
+		"Modules/Auth/Passkey_/Strings/en.lproj/X.strings",
+		"Modules/Auth/Strings/en.lproj/_X.strings",
+	}
+	for _, path := range rejected {
+		match, err := MatchSlots(path, pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tag, err := match.Tag(); err == nil {
+			t.Errorf("%s must be rejected, got tag %q", path, tag)
+		}
+	}
+
+	allowed := map[string][]string{
+		"Modules/_Auth/Strings/en.lproj/X.strings":     {"_Auth", "X"},
+		"Modules/Auth/Strings/en.lproj/X_.strings":     {"Auth", "X_"},
+		"Modules/A_b/C_d/Strings/en.lproj/E_f.strings": {"A_b/C_d", "E_f"},
+	}
+	for path, slots := range allowed {
+		match, err := MatchSlots(path, pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tag, err := match.Tag()
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		values, err := SlotsFromTag(tag, pattern)
+		if err != nil || !reflect.DeepEqual(values, slots) {
+			t.Errorf("%s: round trip via %q gave %v (%v), want %v", path, tag, values, err, slots)
+		}
+	}
+}
+
+func TestStaticPrefix(t *testing.T) {
+	tests := map[string]string{
+		"./Modules/{module}/x.json":         "./Modules/",
+		"{module}/x.json":                   ".",
+		"./<locale_name>.json":              "./",
+		"/abs/dir/{x}/<locale_name>.json":   "/abs/dir/",
+		"./Strings/<locale_name>.lproj/x.s": "./Strings/",
+		"locales/en.json":                   "locales",
+	}
+	for pattern, want := range tests {
+		if got := StaticPrefix(pattern); got != want {
+			t.Errorf("StaticPrefix(%q) = %q, want %q", pattern, got, want)
+		}
+	}
+}

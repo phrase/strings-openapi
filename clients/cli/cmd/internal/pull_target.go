@@ -138,6 +138,16 @@ func (target *Target) ReplacePlaceholders(localeFile *LocaleFile) (string, error
 	path := strings.Replace(absPath, "<locale_name>", ApplyLocaleMapping(target.LocaleMapping, localeFile.Name), -1)
 	path = strings.Replace(path, "<locale_code>", localeFile.Code, -1)
 	path = strings.Replace(path, "<tag>", localeFile.Tag, -1)
+	path = filepath.Clean(path)
+
+	// remote names (tags, locales) must not move the file out of the pattern's static directory
+	staticDirectory, err := filepath.Abs(placeholders.StaticPrefix(target.File))
+	if err != nil {
+		return "", err
+	}
+	if !strings.HasPrefix(path, staticDirectory+string(filepath.Separator)) {
+		return "", fmt.Errorf("refusing to write %q: it is outside of %q", path, staticDirectory)
+	}
 
 	return path, nil
 }
@@ -236,7 +246,7 @@ func (target *Target) expandWildcardTags(client *phrase.APIClient) error {
 	switch {
 	case hasSlots && len(entries) == 0:
 		entries = []string{"*"}
-	case target.Params != nil && strings.Contains(target.Params.Tags.Value(), "*"):
+	case strings.Contains(strings.Join(entries, ","), "*"):
 	default:
 		return nil
 	}
@@ -277,6 +287,7 @@ func (target *Target) expandWildcardTags(client *phrase.APIClient) error {
 		target.Params = &PullParams{}
 	}
 	target.Params.Tags = optional.NewString(strings.Join(expanded, ","))
+	target.Params.Tag = optional.EmptyString()
 	return nil
 }
 

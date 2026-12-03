@@ -214,11 +214,15 @@ type SlotMatch struct {
 func (match SlotMatch) Tag() (string, error) {
 	parts := []string{}
 	for _, value := range match.Slots {
-		for _, folder := range strings.Split(value, "/") {
-			if strings.Contains(folder, tagSeparator) {
-				return "", fmt.Errorf("%q contains %q, which separates the parts of a tag", folder, tagSeparator)
-			}
-			parts = append(parts, folder)
+		parts = append(parts, strings.Split(value, "/")...)
+	}
+	for i, part := range parts {
+		if strings.Contains(part, tagSeparator) {
+			return "", fmt.Errorf("%q contains %q, which separates the parts of a tag", part, tagSeparator)
+		}
+		// an underscore next to the separator would make "___" ambiguous when the tag is split again
+		if (i > 0 && strings.HasPrefix(part, "_")) || (i < len(parts)-1 && strings.HasSuffix(part, "_")) {
+			return "", fmt.Errorf("%q starts or ends with an underscore next to the %q separator of a tag", part, tagSeparator)
 		}
 	}
 	return TagPrefix + strings.Join(parts, tagSeparator), nil
@@ -296,6 +300,10 @@ func SlotsFromTag(tag, pattern string) ([]string, error) {
 		if part == "" {
 			return nil, fmt.Errorf("tag %q does not fit pattern %q", tag, pattern)
 		}
+		// tag names come from the server and end up in file paths
+		if part == "." || part == ".." || strings.ContainsAny(part, `/\`) {
+			return nil, fmt.Errorf("tag %q contains a part (%q) that is not allowed in a file path", tag, part)
+		}
 	}
 
 	spanningIndex := -1
@@ -320,6 +328,22 @@ func SlotsFromTag(tag, pattern string) ([]string, error) {
 		}
 	}
 	return values, nil
+}
+
+// StaticPrefix returns the directory of pattern that comes before its first
+// placeholder, slot or glob: ./Modules/{module}/x.json gives ./Modules.
+func StaticPrefix(pattern string) string {
+	pattern = filepath.ToSlash(pattern)
+	if token := patternTokenRegexp.FindStringIndex(pattern); token != nil {
+		pattern = pattern[:token[0]]
+	} else {
+		pattern = filepath.ToSlash(filepath.Dir(pattern))
+		return filepath.FromSlash(pattern)
+	}
+	if slash := strings.LastIndex(pattern, "/"); slash >= 0 {
+		return filepath.FromSlash(pattern[:slash+1])
+	}
+	return "."
 }
 
 // FillSlots replaces the slots of pattern by values, in order.
