@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/phrase/phrase-cli/cmd/internal/paths"
@@ -23,10 +24,13 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
+// idleTimeout aborts a pull when no download has finished for this long. It is not a limit on the total
+// duration, so pulls of thousands of files may take as long as they keep making progress.
+var idleTimeout = 30 * time.Minute
+
 const (
-	timeoutInMinutes = 30 * time.Minute
-	asyncWaitTime    = 5 * time.Second
-	asyncRetryCount  = 360 // 30 minutes
+	asyncWaitTime   = 5 * time.Second
+	asyncRetryCount = 360 // 30 minutes
 )
 
 // defaultParallelDownloads matches the Phrase API's default global concurrency limit.
@@ -170,10 +174,10 @@ func (target *Target) Pull(client *phrase.APIClient, async bool, cache *Download
 		return err
 	}
 
-	startedAt := time.Now()
+	lastProgress := time.Now()
 	for _, localeFile := range localeFiles {
-		if time.Since(startedAt) >= timeoutInMinutes {
-			return fmt.Errorf("Timeout of %d minutes exceeded", timeoutInMinutes)
+		if time.Since(lastProgress) >= idleTimeout {
+			return fmt.Errorf("no download finished within %s", idleTimeout)
 		}
 
 		err := createFile(localeFile.Path)
@@ -193,6 +197,7 @@ func (target *Target) Pull(client *phrase.APIClient, async bool, cache *Download
 			print.Success("Downloaded %s to %s", localeFile.Message(), localeFile.RelPath())
 		}
 		debugFprintln(strings.Repeat("-", 10))
+		lastProgress = time.Now()
 	}
 
 	return nil
@@ -265,18 +270,41 @@ func (target *Target) PullParallel(client *phrase.APIClient, cache *DownloadCach
 
 	results := make([]downloadResult, len(localeFiles))
 
-	ctx, cancel := context.WithTimeout(context.Background(), timeoutInMinutes)
-	defer cancel()
-	g, ctx := errgroup.WithContext(ctx)
+	timeout := idleTimeout
+	// unix nanoseconds of the last finished download, see idleTimeout
+	var lastProgress atomic.Int64
+	lastProgress.Store(time.Now().UnixNano())
+
+	parent, cancel := context.WithCancelCause(context.Background())
+	defer cancel(nil)
+	g, ctx := errgroup.WithContext(parent)
 	g.SetLimit(parallelDownloadLimit(concurrency))
+
+	// stops starting new downloads once none has finished for idleTimeout
+	go func() {
+		ticker := time.NewTicker(max(timeout/10, time.Millisecond))
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				if time.Since(time.Unix(0, lastProgress.Load())) >= timeout {
+					cancel(fmt.Errorf("no download finished within %s", timeout))
+					return
+				}
+			}
+		}
+	}()
 
 	for i, lf := range localeFiles {
 		g.Go(func() error {
 			if ctx.Err() != nil {
-				return ctx.Err()
+				return context.Cause(ctx)
 			}
 			// report each file as soon as it is done, so long runs show progress
 			defer func() { results[i].print() }()
+			defer func() { lastProgress.Store(time.Now().UnixNano()) }()
 
 			opts, err := target.buildDownloadOpts(lf)
 			if err != nil {
@@ -326,9 +354,7 @@ func (target *Target) PullParallel(client *phrase.APIClient, cache *DownloadCach
 		})
 	}
 
-	waitErr := g.Wait()
-
-	return waitErr
+	return g.Wait()
 }
 
 // downloadLocale calls the locale download endpoint and retries transport
