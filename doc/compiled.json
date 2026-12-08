@@ -2553,6 +2553,12 @@
               },
               "note": {
                 "$ref": "#/components/schemas/note"
+              },
+              "content_group_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "Identifier of the Control Hub content group connected to this project. Returns null when no content group is set. For branch projects, the value is inherited from the main project.\n",
+                "example": "b4f1e2a3-1234-5678-abcd-ef0123456789"
               }
             },
             "example": {
@@ -18627,6 +18633,12 @@
                       "rails_i18n",
                       "java_properties"
                     ]
+                  },
+                  "content_group_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Identifier of a Control Hub content group to connect to this project. The group must be a user group within the account's organization; system groups are not allowed. Omit to create the project without a content group.\n",
+                    "example": "b4f1e2a3-1234-5678-abcd-ef0123456789"
                   }
                 }
               }
@@ -18981,6 +18993,12 @@
                     "description": "(Optional) CLDR plural-rule version used by the project. Pass `legacy` for pre-CLDR pluralization behaviour, or a CLDR version string such as `cldr48`. Also used as the default version for the ICU skeleton endpoint (`POST /icu/skeleton`) when its own `cldr_version` parameter is omitted.",
                     "type": "string",
                     "example": "legacy"
+                  },
+                  "content_group_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Identifier of a Control Hub content group to connect to this project. Send an empty string to remove the content group. The group must be a user group within the account's organization; system groups are not allowed. Omitting this field leaves the content group unchanged. An unchanged value is not re-verified against Control Hub.\n",
+                    "example": "b4f1e2a3-1234-5678-abcd-ef0123456789"
                   }
                 }
               }
