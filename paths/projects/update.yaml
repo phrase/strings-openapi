@@ -233,7 +233,7 @@ requestBody:
             type: string
             nullable: true
             description: >
-              Identifier of a Control Hub content group to connect to this project.
+              Identifier of a Content group to connect to this project.
               Send an empty string to remove the content group. The group must be a
               user group within the account's organization; system groups are not
               allowed. Omitting this field leaves the content group unchanged.
