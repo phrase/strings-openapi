@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.36.0](https://github.com/phrase/strings-openapi/compare/php-v3.35.0...php-v3.36.0) (2026-12-10)
+
+
+### Features
+
+* **API:** add content_group_id to project endpoints #STRINGS-5083 ([#1432](https://github.com/phrase/strings-openapi/issues/1432)) ([7f32645](https://github.com/phrase/strings-openapi/commit/7f3264583deadb1826eb3530752d145cdfa9250f))
+
 ## [3.35.0](https://github.com/phrase/strings-openapi/compare/php-v3.34.1...php-v3.35.0) (2026-12-03)
 
 
