@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.39.0](https://github.com/phrase/strings-openapi/compare/ruby-v4.38.0...ruby-v4.39.0) (2026-12-11)
+
+
+### Features
+
+* **API:** add access_token field to repo sync update ([#1442](https://github.com/phrase/strings-openapi/issues/1442)) ([7a0cde6](https://github.com/phrase/strings-openapi/commit/7a0cde6d3dc36f402d34b0a2f71e125aeb93096a))
+* **API:** add content_group_id to project endpoints #STRINGS-5083 ([#1432](https://github.com/phrase/strings-openapi/issues/1432)) ([7f32645](https://github.com/phrase/strings-openapi/commit/7f3264583deadb1826eb3530752d145cdfa9250f))
+
 ## [4.38.0](https://github.com/phrase/strings-openapi/compare/ruby-v4.37.1...ruby-v4.38.0) (2026-12-03)
 
 
