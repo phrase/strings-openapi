@@ -6,6 +6,13 @@ description: >
   `manage_github_sync?` permission on the project (returns `403` otherwise).
   Sending `export_triggers` or `export_schedule` when the automatic export
   feature is not enabled for the account returns `422`.
+
+  Sending `access_token` replaces the token used to authenticate with the
+  repository host. Accepted only for syncs that connect via a personal or
+  self-hosted access token; returns `422` for syncs that use GitHub App or
+  Bitbucket OAuth authentication. The new token must be able to access the
+  same repository the sync is already configured for. The token is not
+  returned in any response.
 operationId: repo_sync/update
 tags:
 - Repo Syncs
@@ -60,6 +67,13 @@ requestBody:
               Code of the user to assign as owner. Requires
               `manage_github_sync?` permission on the project; returns `403`
               if not satisfied.
+          access_token:
+            type: string
+            description: >
+              New access token for the sync. Only accepted for syncs that
+              connect via a personal or self-hosted access token. The new
+              token must be able to access the same repository the sync is
+              already configured for. Never returned in the response.
           export_triggers:
             type: array
             description: >
