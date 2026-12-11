@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.83.0](https://github.com/phrase/strings-openapi/compare/cli-v2.82.0...cli-v2.83.0) (2026-12-11)
+
+
+### Features
+
+* **API:** add access_token field to repo sync update ([#1442](https://github.com/phrase/strings-openapi/issues/1442)) ([7a0cde6](https://github.com/phrase/strings-openapi/commit/7a0cde6d3dc36f402d34b0a2f71e125aeb93096a))
+
 ## [2.82.0](https://github.com/phrase/strings-openapi/compare/cli-v2.81.0...cli-v2.82.0) (2026-12-08)
 
 
