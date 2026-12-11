@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.37.0](https://github.com/phrase/strings-openapi/compare/php-v3.36.0...php-v3.37.0) (2026-12-11)
+
+
+### Features
+
+* **API:** add access_token field to repo sync update ([#1442](https://github.com/phrase/strings-openapi/issues/1442)) ([7a0cde6](https://github.com/phrase/strings-openapi/commit/7a0cde6d3dc36f402d34b0a2f71e125aeb93096a))
+
 ## [3.36.0](https://github.com/phrase/strings-openapi/compare/php-v3.35.0...php-v3.36.0) (2026-12-10)
 
 
