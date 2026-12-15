@@ -96,6 +96,9 @@ describe('LocalesApi', () => {
         expect(response.totalCount).toBe(59);
         expect(response.totalPages).toBe(3);
         expect(response.nextPage).toBe(2);
+        expect(response.currentPage).toBe(1);
+        expect(response.perPage).toBe(25);
+        expect(response.previousPage).toBeUndefined();
         response.value().then((data) => {
           expect(data[0].id).toBe('locale_id_1');
         });
@@ -103,6 +106,75 @@ describe('LocalesApi', () => {
 
       expect(mockFetch.mock.calls.length).toBe(1);
       expect(mockFetch.mock.calls[0][0]).toBe(`https://api.phrase.com/v2/projects/${projectId}/locales`);
+    });
+  });
+
+  describe('localesListRaw pagination edge cases', () => {
+    const listWithHeaders = async (headers) => {
+      mockFetch = getMockFetch([{id: 'locale_id_1'}], 'foo', headers);
+      api = new LocalesApi(new Configuration({ apiKey: `token PHRASE_TOKEN`, fetchApi: mockFetch }));
+      return api.localesListRaw({projectId: 'my-project-id'});
+    };
+
+    test('uses Pagination header when Link header is missing', async () => {
+      const response = await listWithHeaders({
+        pagination: '{"total_count":59,"total_pages_count":3,"current_page":2,"current_per_page":25,"previous_page":1,"next_page":3}'
+      });
+
+      expect(response.isPaginated).toBe(true);
+      expect(response.hasNextPage).toBe(true);
+      expect(response.nextPage).toBe(3);
+      expect(response.nextPageUrl).toBeUndefined();
+      expect(response.currentPage).toBe(2);
+      expect(response.previousPage).toBe(1);
+    });
+
+    test('derives nextPage from Link header when Pagination header is missing', async () => {
+      const response = await listWithHeaders({
+        link: '<https://api.phrase.com/v2/projects/my-project-id/locales?page=1&per_page=10>; rel=first, <https://api.phrase.com/v2/projects/my-project-id/locales?page=3&per_page=10>; rel=next'
+      });
+
+      expect(response.isPaginated).toBe(true);
+      expect(response.hasNextPage).toBe(true);
+      expect(response.nextPage).toBe(3);
+      expect(response.nextPageUrl).toBe('https://api.phrase.com/v2/projects/my-project-id/locales?page=3&per_page=10');
+      expect(response.totalCount).toBeUndefined();
+    });
+
+    test('ignores a Pagination header without page info', async () => {
+      const response = await listWithHeaders({
+        pagination: '{"total_count":2,"affected":2}'
+      });
+
+      expect(response.isPaginated).toBe(false);
+      expect(response.hasNextPage).toBe(false);
+      expect(response.totalCount).toBeUndefined();
+    });
+
+    test('reports no next page on the last page', async () => {
+      const response = await listWithHeaders({
+        pagination: '{"total_count":59,"total_pages_count":3,"current_page":3,"current_per_page":25,"previous_page":2,"next_page":null}',
+        link: '<https://api.phrase.com/v2/projects/my-project-id/locales?page=1>; rel=first, <https://api.phrase.com/v2/projects/my-project-id/locales?page=2>; rel=prev'
+      });
+
+      expect(response.isPaginated).toBe(true);
+      expect(response.hasNextPage).toBe(false);
+      expect(response.nextPage).toBeUndefined();
+      expect(response.previousPage).toBe(2);
+    });
+
+    test('is not paginated without pagination headers', async () => {
+      const response = await listWithHeaders({});
+
+      expect(response.isPaginated).toBe(false);
+      expect(response.hasNextPage).toBe(false);
+    });
+
+    test('ignores an invalid Pagination header', async () => {
+      const response = await listWithHeaders({ pagination: 'not json' });
+
+      expect(response.isPaginated).toBe(false);
+      expect(response.totalCount).toBeUndefined();
     });
   });
 });
