@@ -1,6 +1,7 @@
 package {{packageName}}
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -71,6 +72,14 @@ type APIResponse struct {
 	FirstPage int
 	LastPage  int
 
+	// These fields are populated from the Pagination response header.
+	// They are zero when the header is missing.
+	PreviousPage int
+	CurrentPage  int
+	PerPage      int
+	TotalCount   int
+	TotalPages   int
+
 	// Explicitly specify the Rate type so Rate's String() receiver doesn't
 	// propagate to Response.
 	Rate Rate
@@ -118,6 +127,34 @@ func (r *APIResponse) populatePageValues() {
 	}
 }
 
+// populatePaginationValues parses the Pagination response header. Non-GET list
+// endpoints (e.g. search) send only this header and no Link header, so it is
+// also used as a fallback for NextPage.
+func (r *APIResponse) populatePaginationValues() {
+	var p struct {
+		TotalCount      int  `json:"total_count"`
+		TotalPagesCount int  `json:"total_pages_count"`
+		CurrentPage     *int `json:"current_page"`
+		CurrentPerPage  int  `json:"current_per_page"`
+		PreviousPage    int  `json:"previous_page"`
+		NextPage        int  `json:"next_page"`
+	}
+	// Ignore missing or invalid headers, and headers without page info such as
+	// {"total_count":n,"affected":n} from batch endpoints.
+	if json.Unmarshal([]byte(r.Header.Get("Pagination")), &p) != nil || p.CurrentPage == nil {
+		return
+	}
+
+	r.CurrentPage = *p.CurrentPage
+	r.PerPage = p.CurrentPerPage
+	r.PreviousPage = p.PreviousPage
+	r.TotalCount = p.TotalCount
+	r.TotalPages = p.TotalPagesCount
+	if r.NextPage == 0 {
+		r.NextPage = p.NextPage
+	}
+}
+
 // parseRate parses the rate related headers.
 func parseRate(r *http.Response) Rate {
 	var rate Rate
@@ -140,6 +177,7 @@ func parseRate(r *http.Response) Rate {
 func NewAPIResponse(r *http.Response) *APIResponse {
 	response := &APIResponse{Response: r}
 	response.populatePageValues()
+	response.populatePaginationValues()
 	response.Rate = parseRate(r)
 	return response
 }
