@@ -294,6 +294,9 @@ export interface ApiResponse<T> {
     nextPageUrl?: string;
     totalCount?: number;
     totalPages?: number;
+    currentPage?: number;
+    perPage?: number;
+    previousPage?: number;
 }
 
 export interface ResponseTransformer<T> {
@@ -307,37 +310,45 @@ export class JSONApiResponse<T> implements ApiResponse<T> {
     public nextPageUrl?: string;
     public totalCount?: number;
     public totalPages?: number;
+    public currentPage?: number;
+    public perPage?: number;
+    public previousPage?: number;
 
     constructor(public raw: Response, private transformer: ResponseTransformer<T> = (jsonValue: any) => jsonValue) {
-        const link = raw.headers.get('Link') || raw.headers.get('link');
-        const pagination = raw.headers.get('Pagination') || raw.headers.get('pagination');
-        this.isPaginated = !!link;
-        this.hasNextPage = false;
+        const link = raw.headers.get('Link');
+        const pagination = raw.headers.get('Pagination');
         if (link) {
             const match = link.match(/<([^>]+)>;\s*rel=next/);
             if (match) {
-                this.hasNextPage = true;
                 this.nextPageUrl = match[1];
             }
         }
         if (pagination) {
             try {
                 const paginationObj = JSON.parse(pagination);
-                if (paginationObj) {
-                    if (typeof paginationObj['total_count'] === 'number') {
-                        this.totalCount = paginationObj['total_count'];
-                    }
-                    if (typeof paginationObj['total_pages_count'] === 'number') {
-                        this.totalPages = paginationObj['total_pages_count'];
-                    }
-                    if (typeof paginationObj['next_page'] === 'number') {
-                        this.nextPage = paginationObj['next_page'];
-                    }
+                // Some non-list endpoints send a Pagination header without page info, e.g. {"total_count":n,"affected":n}
+                if (paginationObj && typeof paginationObj['current_page'] === 'number') {
+                    const num = (key: string): number | undefined =>
+                        typeof paginationObj[key] === 'number' ? paginationObj[key] : undefined;
+                    this.totalCount = num('total_count');
+                    this.totalPages = num('total_pages_count');
+                    this.currentPage = num('current_page');
+                    this.perPage = num('current_per_page');
+                    this.previousPage = num('previous_page');
+                    this.nextPage = num('next_page');
                 }
             } catch (e) {
                 // ignore invalid pagination header
             }
         }
+        if (this.nextPage === undefined && this.nextPageUrl) {
+            const pageMatch = this.nextPageUrl.match(/[?&]page=(\d+)/);
+            if (pageMatch) {
+                this.nextPage = parseInt(pageMatch[1], 10);
+            }
+        }
+        this.isPaginated = !!link || this.currentPage !== undefined;
+        this.hasNextPage = this.nextPageUrl !== undefined || this.nextPage !== undefined;
     }
 
     async value(): Promise<T> {

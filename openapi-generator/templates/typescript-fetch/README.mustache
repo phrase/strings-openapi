@@ -175,6 +175,39 @@ const requestParams = {
 };
 ```
 
+### Pagination
+
+List endpoints are paginated. The plain methods (e.g. `keysList`) return only the response body. To access pagination information, use the corresponding `...Raw` method (e.g. `keysListRaw`). It returns the response with the following properties, parsed from the `Pagination` and `Link` response headers:
+
+| Property       | Description                                  |
+|----------------|----------------------------------------------|
+| `isPaginated`  | Whether the response contains pagination headers |
+| `hasNextPage`  | Whether there is a next page                 |
+| `nextPage`     | Number of the next page                      |
+| `nextPageUrl`  | URL of the next page                         |
+| `previousPage` | Number of the previous page                  |
+| `currentPage`  | Number of the current page                   |
+| `perPage`      | Number of items per page                     |
+| `totalCount`   | Total number of items                        |
+| `totalPages`   | Total number of pages                        |
+
+In browsers, only the `Link` header is readable, so only `isPaginated`, `hasNextPage`, `nextPage` and `nextPageUrl` are set there.
+
+Call `value()` on the response to get the parsed body. To fetch all items, request pages until `hasNextPage` is `false`:
+
+```javascript
+const keysApi = new KeysApi(configuration)
+
+const keys = []
+let page = 1
+while (true) {
+  const response = await keysApi.keysListRaw({ projectId: 'YOUR_PROJECT_ID', perPage: 100, page })
+  keys.push(...(await response.value()))
+  if (!response.hasNextPage) break
+  page++
+}
+```
+
 ## Datacenters
 
 The API is only accessible via HTTPS and the current version is <code>v2</code>, which results in a base URL like: <code>{{{basePath}}}</code> depending on the datacenter.
