@@ -85,13 +85,13 @@
 "/projects/{project_id}/screenshots/{screenshot_id}/markers/{id}":
   get:
     "$ref": "./paths/screenshot_markers/show.yaml"
-"/projects/{project_id}/screenshots/{screenshot_id}/markers":
-  post:
-    "$ref": "./paths/screenshot_markers/create.yaml"
   patch:
     "$ref": "./paths/screenshot_markers/update.yaml"
   delete:
     "$ref": "./paths/screenshot_markers/destroy.yaml"
+"/projects/{project_id}/screenshots/{screenshot_id}/markers":
+  post:
+    "$ref": "./paths/screenshot_markers/create.yaml"
 "/accounts/{id}/locales":
   get:
     "$ref": "./paths/accounts/locales.yaml"

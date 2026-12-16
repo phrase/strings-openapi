@@ -7,6 +7,7 @@ screenshot_marker:
       type: string
     presentation:
       type: object
+      nullable: true
       description: |
         Coordinates and size of the marker on the screenshot, in pixels.
       properties:

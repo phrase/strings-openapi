@@ -2923,6 +2923,10 @@
           "use_ordinal_rules": {
             "type": "boolean"
           },
+          "max_characters_allowed": {
+            "description": "Max. number of characters translations for this key can have.",
+            "type": "integer"
+          },
           "tags": {
             "type": "array",
             "items": {
@@ -2974,9 +2978,6 @@
                 "type": "string"
               },
               "comments_count": {
-                "type": "integer"
-              },
-              "max_characters_allowed": {
                 "type": "integer"
               },
               "screenshot_url": {
@@ -4752,6 +4753,7 @@
           },
           "presentation": {
             "type": "object",
+            "nullable": true,
             "description": "Coordinates and size of the marker on the screenshot, in pixels.\n",
             "properties": {
               "x": {
@@ -9424,6 +9426,175 @@
           }
         ],
         "x-cli-version": "2.5"
+      },
+      "patch": {
+        "summary": "Update a screenshot marker",
+        "description": "Update an existing screenshot marker.",
+        "operationId": "screenshot_marker/update",
+        "tags": [
+          "Screenshot Markers"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-PhraseApp-OTP"
+          },
+          {
+            "$ref": "#/components/parameters/project_id"
+          },
+          {
+            "$ref": "#/components/parameters/screenshot_id"
+          },
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/screenshot_marker"
+                }
+              }
+            },
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "$ref": "#/components/headers/X-Rate-Limit-Limit"
+              },
+              "X-Rate-Limit-Remaining": {
+                "$ref": "#/components/headers/X-Rate-Limit-Remaining"
+              },
+              "X-Rate-Limit-Reset": {
+                "$ref": "#/components/headers/X-Rate-Limit-Reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403",
+            "description": "Forbidden. Returned when the access token lacks the `write` scope, when the requesting user is not allowed to update this screenshot marker, or when the account does not have the Attachable Screenshots feature."
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          }
+        },
+        "x-code-samples": [
+          {
+            "lang": "Curl",
+            "source": "curl \"https://api.phrase.com/v2/projects/:project_id/screenshots/:screenshot_id/markers/:id\" \\\n  -u USERNAME_OR_ACCESS_TOKEN \\\n  -X PATCH \\\n  -d '{\"branch\":\"my-feature-branch\", \"key_id\":\"abcd1234abcd1234abcd1234abcd1234\",\"presentation\":\"{ \\\"x\\\": 100, \\\"y\\\": 100, \\\"w\\\": 100, \\\"h\\\": 100 }\"}' \\\n  -H 'Content-Type: application/json'"
+          },
+          {
+            "lang": "CLI v2",
+            "source": "phrase screenshot_markers update \\\n--project_id <project_id> \\\n--screenshot_id <screenshot_id> \\\n--id <id> \\\n--data '{\"branch\":\"my-feature-branch\", \"key_id\":\"abcd1234abcd1234abcd1234abcd1234\", \"presentation\": \"{ \"x\": 100, \"y\": 100, \"w\": 100, \"h\": 100 }\"}' \\\n--access_token <token>"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "title": "screenshot_marker/update/parameters",
+                "properties": {
+                  "branch": {
+                    "description": "specify the branch to use",
+                    "type": "string",
+                    "example": "my-feature-branch"
+                  },
+                  "key_id": {
+                    "description": "Specify the Key ID which should be highlighted on the specified screenshot. The Key must belong to the project.",
+                    "type": "string",
+                    "example": "abcd1234abcd1234abcd1234abcd1234"
+                  },
+                  "presentation": {
+                    "description": "Presentation details of the screenshot marker in JSON format.\n\nEach Screenshot Marker is represented as a rectangular shaped highlight box with the name of the specified Key attached. You can specify the marker position on the screenshot (`x`-axis and `y`-axis in pixels) from the top left corner of the screenshot and the dimensions of the marker itself (`w` and `h` in pixels).\n",
+                    "type": "string",
+                    "example": "{ \"x\": 100, \"y\": 100, \"w\": 100, \"h\": 100 }"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-cli-version": "2.5"
+      },
+      "delete": {
+        "summary": "Delete a screenshot marker",
+        "description": "Delete an existing screenshot marker.",
+        "operationId": "screenshot_marker/delete",
+        "tags": [
+          "Screenshot Markers"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-PhraseApp-OTP"
+          },
+          {
+            "$ref": "#/components/parameters/project_id"
+          },
+          {
+            "$ref": "#/components/parameters/screenshot_id"
+          },
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "description": "specify the branch to use",
+            "example": "my-feature-branch",
+            "name": "branch",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/204"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403",
+            "description": "Forbidden. Returned when the access token lacks the `write` scope, when the requesting user is not allowed to delete this screenshot marker, or when the account does not have the Attachable Screenshots feature."
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          }
+        },
+        "x-code-samples": [
+          {
+            "lang": "Curl",
+            "source": "curl \"https://api.phrase.com/v2/projects/:project_id/screenshots/:screenshot_id/markers/:id\" \\\n  -u USERNAME_OR_ACCESS_TOKEN \\\n  -X DELETE \\\n  -d '{\"branch\":\"my-feature-branch\"}' \\\n  -H 'Content-Type: application/json'"
+          },
+          {
+            "lang": "CLI v2",
+            "source": "phrase screenshot_markers delete \\\n--project_id <project_id> \\\n--screenshot_id <screenshot_id> \\\n--id <id> \\\n--branch my-feature-branch \\\n--access_token <token>"
+          }
+        ],
+        "x-cli-version": "2.5"
       }
     },
     "/projects/{project_id}/screenshots/{screenshot_id}/markers": {
@@ -9528,169 +9699,6 @@
             }
           }
         },
-        "x-cli-version": "2.5"
-      },
-      "patch": {
-        "summary": "Update a screenshot marker",
-        "description": "Update an existing screenshot marker.",
-        "operationId": "screenshot_marker/update",
-        "tags": [
-          "Screenshot Markers"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/X-PhraseApp-OTP"
-          },
-          {
-            "$ref": "#/components/parameters/project_id"
-          },
-          {
-            "$ref": "#/components/parameters/screenshot_id"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/screenshot_marker"
-                }
-              }
-            },
-            "headers": {
-              "X-Rate-Limit-Limit": {
-                "$ref": "#/components/headers/X-Rate-Limit-Limit"
-              },
-              "X-Rate-Limit-Remaining": {
-                "$ref": "#/components/headers/X-Rate-Limit-Remaining"
-              },
-              "X-Rate-Limit-Reset": {
-                "$ref": "#/components/headers/X-Rate-Limit-Reset"
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/400"
-          },
-          "401": {
-            "$ref": "#/components/responses/401"
-          },
-          "403": {
-            "$ref": "#/components/responses/403",
-            "description": "Forbidden. Returned when the access token lacks the `write` scope, when the requesting user is not allowed to update this screenshot marker, or when the account does not have the Attachable Screenshots feature."
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          },
-          "422": {
-            "$ref": "#/components/responses/422"
-          },
-          "429": {
-            "$ref": "#/components/responses/429"
-          }
-        },
-        "x-code-samples": [
-          {
-            "lang": "Curl",
-            "source": "curl \"https://api.phrase.com/v2/projects/:project_id/screenshots/:screenshot_id/markers\" \\\n  -u USERNAME_OR_ACCESS_TOKEN \\\n  -X PATCH \\\n  -d '{\"branch\":\"my-feature-branch\", \"key_id\":\"abcd1234abcd1234abcd1234abcd1234\",\"presentation\":\"{ \\\"x\\\": 100, \\\"y\\\": 100, \\\"w\\\": 100, \\\"h\\\": 100 }\"}' \\\n  -H 'Content-Type: application/json'"
-          },
-          {
-            "lang": "CLI v2",
-            "source": "phrase screenshot_markers update \\\n--project_id <project_id> \\\n--screenshot_id <screenshot_id> \\\n--data '{\"branch\":\"my-feature-branch\", \"key_id\":\"abcd1234abcd1234abcd1234abcd1234\", \"presentation\": \"{ \"x\": 100, \"y\": 100, \"w\": 100, \"h\": 100 }\"}' \\\n--access_token <token>"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "title": "screenshot_marker/update/parameters",
-                "properties": {
-                  "branch": {
-                    "description": "specify the branch to use",
-                    "type": "string",
-                    "example": "my-feature-branch"
-                  },
-                  "key_id": {
-                    "description": "Specify the Key ID which should be highlighted on the specified screenshot. The Key must belong to the project.",
-                    "type": "string",
-                    "example": "abcd1234abcd1234abcd1234abcd1234"
-                  },
-                  "presentation": {
-                    "description": "Presentation details of the screenshot marker in JSON format.\n\nEach Screenshot Marker is represented as a rectangular shaped highlight box with the name of the specified Key attached. You can specify the marker position on the screenshot (`x`-axis and `y`-axis in pixels) from the top left corner of the screenshot and the dimensions of the marker itself (`w` and `h` in pixels).\n",
-                    "type": "string",
-                    "example": "{ \"x\": 100, \"y\": 100, \"w\": 100, \"h\": 100 }"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "x-cli-version": "2.5"
-      },
-      "delete": {
-        "summary": "Delete a screenshot marker",
-        "description": "Delete an existing screenshot marker.",
-        "operationId": "screenshot_marker/delete",
-        "tags": [
-          "Screenshot Markers"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/X-PhraseApp-OTP"
-          },
-          {
-            "$ref": "#/components/parameters/project_id"
-          },
-          {
-            "$ref": "#/components/parameters/screenshot_id"
-          },
-          {
-            "description": "specify the branch to use",
-            "example": "my-feature-branch",
-            "name": "branch",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "$ref": "#/components/responses/204"
-          },
-          "400": {
-            "$ref": "#/components/responses/400"
-          },
-          "401": {
-            "$ref": "#/components/responses/401"
-          },
-          "403": {
-            "$ref": "#/components/responses/403",
-            "description": "Forbidden. Returned when the access token lacks the `write` scope, when the requesting user is not allowed to delete this screenshot marker, or when the account does not have the Attachable Screenshots feature."
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          },
-          "422": {
-            "$ref": "#/components/responses/422"
-          },
-          "429": {
-            "$ref": "#/components/responses/429"
-          }
-        },
-        "x-code-samples": [
-          {
-            "lang": "Curl",
-            "source": "curl \"https://api.phrase.com/v2/projects/:project_id/screenshots/:screenshot_id/markers\" \\\n  -u USERNAME_OR_ACCESS_TOKEN \\\n  -X DELETE \\\n  -d '{\"branch\":\"my-feature-branch\"}' \\\n  -H 'Content-Type: application/json'"
-          },
-          {
-            "lang": "CLI v2",
-            "source": "phrase screenshot_markers delete \\\n--project_id <project_id> \\\n--screenshot_id <screenshot_id> \\\n--branch my-feature-branch \\\n--access_token <token>"
-          }
-        ],
         "x-cli-version": "2.5"
       }
     },
