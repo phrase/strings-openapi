@@ -80,11 +80,11 @@ requestBody:
             type: string
             example: my-feature-branch
           name:
-            description: Display name for the screenshot. Must be unique within the project (case-insensitive). When omitted, the name is derived from the uploaded filename.
+            description: Display name of the screenshot. Must be unique within the project (case-insensitive). When omitted, the name is derived from the uploaded filename.
             type: string
             example: home_screen
           description:
-            description: Optional free-text description of the screenshot.
+            description: Description of the screenshot. Optional.
             type: string
             example: Main landing page hero section
           filename:

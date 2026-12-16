@@ -23012,12 +23012,12 @@
                     "example": "my-feature-branch"
                   },
                   "name": {
-                    "description": "Display name for the screenshot. Must be unique within the project (case-insensitive). When omitted, the name is derived from the uploaded filename.",
+                    "description": "Display name of the screenshot. Must be unique within the project (case-insensitive). When omitted, the name is derived from the uploaded filename.",
                     "type": "string",
                     "example": "home_screen"
                   },
                   "description": {
-                    "description": "Optional free-text description of the screenshot.",
+                    "description": "Description of the screenshot. Optional.",
                     "type": "string",
                     "example": "Main landing page hero section"
                   },
@@ -23118,7 +23118,7 @@
       },
       "patch": {
         "summary": "Update a screenshot",
-        "description": "Updates the name or description of an existing screenshot. This endpoint follows the standard REST resource-update lifecycle: send only the fields you want to change and the server applies them to the existing resource.\n\nUse this when you need to rename a screenshot or revise its contextual description without replacing the image file. The image file itself cannot be changed; to replace it, delete the screenshot and create a new one.\n\nThe name must be unique within the project (case-insensitive). Screenshot markers cannot be changed through this endpoint.\n",
+        "description": "Updates the name or description of an existing screenshot. Omitted fields stay unchanged. The image file and the screenshot markers cannot be changed through this endpoint; to replace the image, delete the screenshot and create a new one. The name must be unique within the project (case-insensitive).\n",
         "operationId": "screenshot/update",
         "tags": [
           "Screenshots"
@@ -23154,16 +23154,15 @@
                     "example": "my-feature-branch"
                   },
                   "name": {
-                    "description": "New display name for the screenshot. Must be non-empty and unique within the project (case-insensitive). Omit to leave the current name unchanged.",
+                    "description": "Display name of the screenshot. Must be unique within the project (case-insensitive). Must not be empty. Omit to leave unchanged.",
                     "type": "string",
-                    "minLength": 1,
-                    "example": "home_screen_v2"
+                    "example": "home_screen"
                   },
                   "description": {
-                    "description": "Updated description for the screenshot. Send an empty string or `null` to clear the value; omit the field to leave it unchanged. The Phrase CLI drops `null` values before sending, so use an empty string there.",
+                    "description": "Description of the screenshot. Send an empty string or `null` to clear the value; omit the field to leave it unchanged. The Phrase CLI drops `null` values before sending, so use an empty string there.",
                     "type": "string",
                     "nullable": true,
-                    "example": "Updated landing page screenshot"
+                    "example": "Main landing page hero section"
                   },
                   "filename": {
                     "description": "Ignored. The image file of an existing screenshot cannot be changed; delete the screenshot and create a new one instead.",
