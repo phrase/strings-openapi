@@ -1,9 +1,6 @@
 ---
 summary: Attach the Figma attachment to a key
-description: |
-  Links a translation key to a Figma attachment, creating a visual context association between a specific Phrase key and a Figma design frame. Use this when you want translators to see the on-screen region where a key's translation appears inside a Figma file.
-
-  The key-to-attachment relationship is modeled as a many-to-many join: a single Figma attachment can be linked to multiple keys, and a key can be linked to multiple Figma attachments. This endpoint requires the Attachable Screenshots feature to be enabled on the account.
+description: Attach the Figma attachment to a key.
 operationId: figma_attachment/attach_to_key
 tags:
   - Key's Figma attachments
@@ -11,13 +8,6 @@ parameters:
   - "$ref": "../../parameters.yaml#/X-PhraseApp-OTP"
   - "$ref": "../../parameters.yaml#/project_id"
   - "$ref": "../../parameters.yaml#/figma_attachment_id"
-  - name: branch
-    in: query
-    description: specify the branch to use
-    required: false
-    schema:
-      type: string
-    example: my-feature-branch
 requestBody:
   required: true
   content:
@@ -29,7 +19,7 @@ requestBody:
           - id
         properties:
           id:
-            description: ID of the translation key to attach to this Figma attachment.
+            description: ID of the key to attach the Figma attachment to.
             type: string
             example: abcd1234abcd1234abcd1234abcd1234
           branch:
@@ -52,12 +42,18 @@ responses:
   "429":
     "$ref": "../../responses.yaml#/429"
 x-code-samples:
+  - lang: Curl
+    source: |-
+      curl "https://api.phrase.com/v2/projects/:project_id/figma_attachments/:figma_attachment_id/keys" \
+        -u USERNAME_OR_ACCESS_TOKEN \
+        -X POST \
+        -d '{"id":"abcd1234abcd1234abcd1234abcd1234","branch":"my-feature-branch"}' \
+        -H 'Content-Type: application/json'
   - lang: CLI v2
     source: |-
       phrase figma_attachment attach_to_key \
       --project_id <project_id> \
       --figma_attachment_id <figma_attachment_id> \
-      --id <id> \
-      --branch my-feature-branch \
+      --data '{"id":"abcd1234abcd1234abcd1234abcd1234","branch":"my-feature-branch"}' \
       --access_token <token>
 x-cli-version: "2.13"
