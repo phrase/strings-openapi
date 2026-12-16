@@ -39,8 +39,9 @@ requestBody:
             minLength: 1
             example: home_screen_v2
           description:
-            description: Updated description for the screenshot. Omit to leave the current description unchanged.
+            description: Updated description for the screenshot. Send an empty string or `null` to clear the value; omit the field to leave it unchanged. The Phrase CLI drops `null` values before sending, so use an empty string there.
             type: string
+            nullable: true
             example: Updated landing page screenshot
           filename:
             description: Screenshot file
