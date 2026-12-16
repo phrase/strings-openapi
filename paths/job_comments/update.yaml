@@ -7,7 +7,7 @@ tags:
 parameters:
 - "$ref": "../../parameters.yaml#/X-PhraseApp-OTP"
 - "$ref": "../../parameters.yaml#/project_id"
-- "$ref": "../../parameters.yaml#/key_id"
+- "$ref": "../../parameters.yaml#/job_id"
 - "$ref": "../../parameters.yaml#/id"
 responses:
   '200':
