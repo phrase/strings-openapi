@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.43.0](https://github.com/phrase/strings-openapi/compare/go-v4.42.0...go-v4.43.0) (2026-12-16)
+
+
+### Features
+
+* **API:** add access_token field to repo sync update ([#1442](https://github.com/phrase/strings-openapi/issues/1442)) ([7a0cde6](https://github.com/phrase/strings-openapi/commit/7a0cde6d3dc36f402d34b0a2f71e125aeb93096a))
+* **API:** add content_group_id to project endpoints #STRINGS-5083 ([#1432](https://github.com/phrase/strings-openapi/issues/1432)) ([7f32645](https://github.com/phrase/strings-openapi/commit/7f3264583deadb1826eb3530752d145cdfa9250f))
+
+
+### Bug Fixes
+
+* **API:** improve patch /projects/{project_id}/screenshots/{id} documentation ([#1190](https://github.com/phrase/strings-openapi/issues/1190)) ([bf1e10b](https://github.com/phrase/strings-openapi/commit/bf1e10b8043e166208a70946d4f4cd19761fa0a5))
+* **API:** improve post /projects/{project_id}/figma_attachments/{figma_attachment_id}/keys documentation ([#1184](https://github.com/phrase/strings-openapi/issues/1184)) ([2ddd3fe](https://github.com/phrase/strings-openapi/commit/2ddd3fe8cbfc8893886d87c2e863cfa918b32113))
+
 ## [4.42.0](https://github.com/phrase/strings-openapi/compare/go-v4.41.1...go-v4.42.0) (2026-12-03)
 
 
