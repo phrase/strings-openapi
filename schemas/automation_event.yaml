@@ -43,6 +43,11 @@ automation_event:
       type: string
       nullable: true
       description: Error message describing the failure when state is `failure`; null otherwise.
+    skip_reason:
+      type: string
+      nullable: true
+      enum: [below_minimum_key_count]
+      description: Why a successful run created no job on purpose; null otherwise.
   example:
     id: abcd1234ef56
     automation_id: xyz9876abc123

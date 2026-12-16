@@ -12,7 +12,14 @@ parameters:
 - "$ref": "../../parameters.yaml#/account_id"
 - "$ref": "../../parameters.yaml#/id"
 - "$ref": "../../parameters.yaml#/page"
-- "$ref": "../../parameters.yaml#/per_page"
+- name: per_page
+  in: query
+  description: Limit on the number of objects to be returned, between 1 and 100. 10 by default
+  required: false
+  allowEmptyValue: false
+  schema:
+    type: integer
+  example: 10
 - name: state
   in: query
   required: false

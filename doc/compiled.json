@@ -5492,7 +5492,8 @@
             "type": "string",
             "enum": [
               "schedule",
-              "upload"
+              "upload",
+              "upload_batch"
             ]
           },
           "status_filters": {
@@ -5545,8 +5546,10 @@
           "time_zone": {
             "type": "string"
           },
-          "account": {
-            "$ref": "#/components/schemas/account"
+          "minimum_key_count": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Minimum number of keys a scheduled run needs to create a job. Only set for `schedule` automations."
           },
           "created_at": {
             "type": "string",
@@ -5575,7 +5578,6 @@
           ],
           "cron_schedule": "00 13 * * 1,2",
           "time_zone": "GMT",
-          "account": "account",
           "created_at": "2021-06-28T09:52:53Z",
           "updated_at": "2021-06-28T09:52:53Z"
         }
@@ -5645,6 +5647,14 @@
             "type": "string",
             "nullable": true,
             "description": "Error message describing the failure when state is `failure`; null otherwise."
+          },
+          "skip_reason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "below_minimum_key_count"
+            ],
+            "description": "Why a successful run created no job on purpose; null otherwise."
           }
         },
         "example": {
@@ -33473,7 +33483,15 @@
             "$ref": "#/components/parameters/page"
           },
           {
-            "$ref": "#/components/parameters/per_page"
+            "name": "per_page",
+            "in": "query",
+            "description": "Limit on the number of objects to be returned, between 1 and 100. 10 by default",
+            "required": false,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 10
           }
         ],
         "responses": {
@@ -33573,7 +33591,8 @@
                     "type": "string",
                     "enum": [
                       "schedule",
-                      "upload"
+                      "upload",
+                      "upload_batch"
                     ]
                   },
                   "project_ids": {
@@ -33617,6 +33636,13 @@
                     "description": "along with time_zone, specifies when the scheduled automation is supposed to run",
                     "type": "string",
                     "example": "00 13 * * 1,2"
+                  },
+                  "minimum_key_count": {
+                    "description": "Only for `schedule` automations. A scheduled run that would add fewer keys than this to a job is skipped; its event has `skip_reason: below_minimum_key_count`. Between 1 and 500000. Defaults to 1.\n",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500000,
+                    "example": 10
                   },
                   "time_zone": {
                     "description": "along with cron_schedule, specifies when the scheduled automation is supposed to run",
@@ -33696,7 +33722,7 @@
         ]
       }
     },
-    "/accounts/{account_id}/automations/{automation_id}": {
+    "/accounts/{account_id}/automations/{id}": {
       "get": {
         "summary": "Get a single automation",
         "description": "Get details of a single automation.\n\nFor feature availability, see [Jobs (Strings)](https://support.phrase.com/hc/en-us/articles/5784100517788-Jobs-Strings).\n",
@@ -33788,12 +33814,6 @@
           "content": {
             "application/json": {
               "schema": {
-                "required": [
-                  "name",
-                  "project_ids",
-                  "status_filters",
-                  "trigger"
-                ],
                 "type": "object",
                 "title": "automations/create/parameters",
                 "properties": {
@@ -33806,7 +33826,8 @@
                     "type": "string",
                     "enum": [
                       "schedule",
-                      "upload"
+                      "upload",
+                      "upload_batch"
                     ]
                   },
                   "project_ids": {
@@ -33850,6 +33871,13 @@
                     "description": "along with time_zone, specifies when the scheduled automation is supposed to run",
                     "type": "string",
                     "example": "00 13 * * 1,2"
+                  },
+                  "minimum_key_count": {
+                    "description": "Only for `schedule` automations. A scheduled run that would add fewer keys than this to a job is skipped; its event has `skip_reason: below_minimum_key_count`. Between 1 and 500000. Defaults to 1.\n",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500000,
+                    "example": 10
                   },
                   "time_zone": {
                     "description": "along with cron_schedule, specifies when the scheduled automation is supposed to run",
@@ -33979,7 +34007,7 @@
         ]
       }
     },
-    "/accounts/{account_id}/automations/{automation_id}/activate": {
+    "/accounts/{account_id}/automations/{id}/activate": {
       "post": {
         "summary": "Activate an automation",
         "description": "Activate an automation.\n\nFor feature availability, see [Jobs (Strings)](https://support.phrase.com/hc/en-us/articles/5784100517788-Jobs-Strings).\n",
@@ -34052,7 +34080,7 @@
         ]
       }
     },
-    "/accounts/{account_id}/automations/{automation_id}/deactivate": {
+    "/accounts/{account_id}/automations/{id}/deactivate": {
       "post": {
         "summary": "Deactivate an automation",
         "description": "Deactivate an automation.\n\nFor feature availability, see [Jobs (Strings)](https://support.phrase.com/hc/en-us/articles/5784100517788-Jobs-Strings).\n",
@@ -34125,7 +34153,7 @@
         ]
       }
     },
-    "/accounts/{account_id}/automations/{automation_id}/trigger": {
+    "/accounts/{account_id}/automations/{id}/trigger": {
       "post": {
         "summary": "Trigger an automation",
         "description": "Trigger an automation.\n",
@@ -34180,7 +34208,7 @@
         ]
       }
     },
-    "/accounts/{account_id}/automations/{automation_id}/events": {
+    "/accounts/{account_id}/automations/{id}/events": {
       "get": {
         "summary": "List events for an automation",
         "description": "Returns the run history for a specific automation, newest-first.\n\nFor feature availability, see [Jobs (Strings)](https://support.phrase.com/hc/en-us/articles/5784100517788-Jobs-Strings).\n",
@@ -34202,7 +34230,15 @@
             "$ref": "#/components/parameters/page"
           },
           {
-            "$ref": "#/components/parameters/per_page"
+            "name": "per_page",
+            "in": "query",
+            "description": "Limit on the number of objects to be returned, between 1 and 100. 10 by default",
+            "required": false,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 10
           },
           {
             "name": "state",
@@ -34350,7 +34386,15 @@
             "$ref": "#/components/parameters/page"
           },
           {
-            "$ref": "#/components/parameters/per_page"
+            "name": "per_page",
+            "in": "query",
+            "description": "Limit on the number of objects to be returned, between 1 and 100. 10 by default",
+            "required": false,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 10
           },
           {
             "$ref": "#/components/parameters/query_automation_id"
