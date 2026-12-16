@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.37.0](https://github.com/phrase/strings-openapi/compare/php-v3.36.0...php-v3.37.0) (2026-12-16)
+
+
+### Features
+
+* **API:** add access_token field to repo sync update ([#1442](https://github.com/phrase/strings-openapi/issues/1442)) ([7a0cde6](https://github.com/phrase/strings-openapi/commit/7a0cde6d3dc36f402d34b0a2f71e125aeb93096a))
+
+
+### Bug Fixes
+
+* **API:** improve patch /projects/{project_id}/screenshots/{id} documentation ([#1190](https://github.com/phrase/strings-openapi/issues/1190)) ([bf1e10b](https://github.com/phrase/strings-openapi/commit/bf1e10b8043e166208a70946d4f4cd19761fa0a5))
+* **API:** improve post /projects/{project_id}/figma_attachments/{figma_attachment_id}/keys documentation ([#1184](https://github.com/phrase/strings-openapi/issues/1184)) ([2ddd3fe](https://github.com/phrase/strings-openapi/commit/2ddd3fe8cbfc8893886d87c2e863cfa918b32113))
+
 ## [3.36.0](https://github.com/phrase/strings-openapi/compare/php-v3.35.0...php-v3.36.0) (2026-12-10)
 
 
