@@ -23118,7 +23118,7 @@
       },
       "patch": {
         "summary": "Update a screenshot",
-        "description": "Updates the name or description of an existing screenshot. This endpoint follows the standard REST resource-update lifecycle: send only the fields you want to change and the server applies them to the existing resource.\n\nUse this when you need to rename a screenshot or revise its contextual description without replacing the image file. Updating screenshot markers is also possible through this endpoint by passing marker attributes. The image file itself cannot be changed; to replace it, delete the screenshot and create a new one.\n\nThe name must be unique within the project (case-insensitive). Existing screenshot markers are unaffected unless marker attributes are explicitly passed.\n",
+        "description": "Updates the name or description of an existing screenshot. This endpoint follows the standard REST resource-update lifecycle: send only the fields you want to change and the server applies them to the existing resource.\n\nUse this when you need to rename a screenshot or revise its contextual description without replacing the image file. The image file itself cannot be changed; to replace it, delete the screenshot and create a new one.\n\nThe name must be unique within the project (case-insensitive). Screenshot markers cannot be changed through this endpoint.\n",
         "operationId": "screenshot/update",
         "tags": [
           "Screenshots"
@@ -23137,13 +23137,13 @@
         "x-code-samples": [
           {
             "lang": "CLI v2",
-            "source": "phrase screenshots update \\\n--project_id <project_id> \\\n--id <id> \\\n--data '{\"branch\":\"my-feature-branch\", \"name\": \"A screenshot name\", \"description\": \"A screenshot description\", \"filename\":\"/path/to/my/screenshot.png\"}' \\\n--access_token <token>"
+            "source": "phrase screenshots update \\\n--project_id <project_id> \\\n--id <id> \\\n--data '{\"branch\":\"my-feature-branch\", \"name\": \"A screenshot name\", \"description\": \"A screenshot description\"}' \\\n--access_token <token>"
           }
         ],
         "requestBody": {
           "required": true,
           "content": {
-            "multipart/form-data": {
+            "application/json": {
               "schema": {
                 "type": "object",
                 "title": "screenshot/update/parameters",
@@ -23166,9 +23166,10 @@
                     "example": "Updated landing page screenshot"
                   },
                   "filename": {
-                    "description": "Screenshot file",
+                    "description": "Ignored. The image file of an existing screenshot cannot be changed; delete the screenshot and create a new one instead.",
                     "type": "string",
                     "format": "binary",
+                    "deprecated": true,
                     "example": "/path/to/my/screenshot.png"
                   }
                 }
