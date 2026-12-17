@@ -15,6 +15,9 @@ translation_key:
       type: boolean
     use_ordinal_rules:
       type: boolean
+    max_characters_allowed:
+      description: Max. number of characters translations for this key can have.
+      type: integer
     tags:
       type: array
       items:
