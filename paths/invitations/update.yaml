@@ -1,7 +1,14 @@
 ---
 summary: Update an invitation
-description: Update an existing invitation (must not be accepted yet). The `email` cannot be updated. Developers and translators need `project_ids` and `locale_ids` assigned to access them. Access token scope must include `team.manage`.
-operationId: invitation/update
+description: |
+  Updates a pending invitation. Only invitations that have not yet been accepted can be updated.
+
+  When `team_ids`, `space_ids`, or `project_ids` are included in the request, the caller
+  must have permission to manage every team, space, or project that is being added to or
+  removed from the invitation. Items remaining unchanged are not checked. If the caller
+  lacks the required permission for any item in the delta, the request returns `422` with
+  an error on the relevant field (`team_ids`, `space_ids`, or `project_ids`).
+operationId: invitations/update
 tags:
 - Invitations
 parameters:
@@ -55,36 +62,45 @@ requestBody:
     application/json:
       schema:
         type: object
-        title: invitation/update/parameters
+        title: invitations/update/parameters
         properties:
+          email:
+            description: Email address of the invited user.
+            type: string
+            example: example@phraseapp.com
           role:
-            description: Invitiation role, can be any of Manager, Developer, Translator
+            description: Role to assign to the invited user.
             type: string
-            example: Invitiation role
+            example: Developer
           project_ids:
-            description: List of project ids the invited user has access to
-            type: string
-            example: abcd1234abcd1234abcd1234,abcd1234abcd1234abcd1235
+            description: >
+              List of project codes to grant the invited user access to. The caller must
+              have permission to manage membership for every project being added or removed;
+              projects remaining unchanged are not validated.
+            type: array
+            items:
+              type: string
           locale_ids:
-            description: List of locale ids the invited user has access to
-            type: string
-            example: abcd1234abcd1234abcd1234,abcd1234abcd1234abcd1235
+            description: List of locale codes the invited user should have access to.
+            type: array
+            items:
+              type: string
           space_ids:
-            description: List of spaces the user is assigned to.
+            description: >
+              List of space codes to assign the invited user to. The caller must have
+              permission to manage membership for every space being added or removed;
+              spaces remaining unchanged are not validated.
             type: array
             items:
               type: string
-            example:
-            - abcd1234abcd1234abcd1234
-            - abcd1234abcd1234abcd1235
           team_ids:
-            description: List of teams the user is assigned to.
+            description: >
+              List of team codes to assign the invited user to. The caller must have
+              permission to manage membership for every team being added or removed;
+              teams remaining unchanged are not validated.
             type: array
             items:
               type: string
-            example:
-            - abcd1234abcd1234abcd1234
-            - abcd1234abcd1234abcd1235
           default_locale_codes:
             description: List of default locales for the user.
             type: array
@@ -94,10 +110,6 @@ requestBody:
             - en
             - de
           permissions:
-            description: Additional permissions depending on invitation role.
+            description: Additional permission assignments for the invited user.
             type: object
-            additionalProperties:
-              type: string
-            example:
-              create_upload: true
 x-cli-version: '2.5'
