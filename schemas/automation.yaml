@@ -12,7 +12,7 @@ automation:
       enum: [inactive, active, error]
     trigger:
       type: string
-      enum: [schedule, upload]
+      enum: [schedule, upload, upload_batch]
     status_filters:
       description: translation key statuses used to filter keys that are added to jobs
       type: array
@@ -49,8 +49,10 @@ automation:
       type: string
     time_zone:
       type: string
-    account:
-      "$ref": "./account.yaml#/account"
+    minimum_key_count:
+      type: integer
+      nullable: true
+      description: Minimum number of keys a scheduled run needs to create a job. Only set for `schedule` automations.
     created_at:
       type: string
       format: date-time
@@ -73,6 +75,5 @@ automation:
       - tag-2
     cron_schedule: 00 13 * * 1,2
     time_zone: GMT
-    account: account
     created_at: '2021-06-28T09:52:53Z'
     updated_at: '2021-06-28T09:52:53Z'

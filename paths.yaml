@@ -761,23 +761,23 @@
     "$ref": "./paths/automations/index.yaml"
   post:
     "$ref": "./paths/automations/create.yaml"
-"/accounts/{account_id}/automations/{automation_id}":
+"/accounts/{account_id}/automations/{id}":
   get:
     "$ref": "./paths/automations/show.yaml"
   patch:
     "$ref": "./paths/automations/update.yaml"
   delete:
     "$ref": "./paths/automations/destroy.yaml"
-"/accounts/{account_id}/automations/{automation_id}/activate":
+"/accounts/{account_id}/automations/{id}/activate":
   post:
     "$ref": "./paths/automations/activate.yaml"
-"/accounts/{account_id}/automations/{automation_id}/deactivate":
+"/accounts/{account_id}/automations/{id}/deactivate":
   post:
     "$ref": "./paths/automations/deactivate.yaml"
-"/accounts/{account_id}/automations/{automation_id}/trigger":
+"/accounts/{account_id}/automations/{id}/trigger":
   post:
     "$ref": "./paths/automations/trigger.yaml"
-"/accounts/{account_id}/automations/{automation_id}/events":
+"/accounts/{account_id}/automations/{id}/events":
   get:
     "$ref": "./paths/automations/events.yaml"
 "/accounts/{account_id}/automation_events":

@@ -16,11 +16,6 @@ requestBody:
   content:
     application/json:
       schema:
-        required:
-        - name
-        - project_ids
-        - status_filters
-        - trigger
         type: object
         title: automations/create/parameters
         properties:
@@ -30,7 +25,7 @@ requestBody:
             type: string
           trigger:
             type: string
-            enum: [schedule, upload]
+            enum: [schedule, upload, upload_batch]
           project_ids:
             description: |
               List of project IDs to associate with the automation.
@@ -63,6 +58,13 @@ requestBody:
             description: along with time_zone, specifies when the scheduled automation is supposed to run
             type: string
             example: '00 13 * * 1,2'
+          minimum_key_count:
+            description: |
+              Only for `schedule` automations. A scheduled run that would add fewer keys than this to a job is skipped; its event has `skip_reason: below_minimum_key_count`. Between 1 and 500000. Defaults to 1.
+            type: integer
+            minimum: 1
+            maximum: 500000
+            example: 10
           time_zone:
             description: along with cron_schedule, specifies when the scheduled automation is supposed to run
             type: string
