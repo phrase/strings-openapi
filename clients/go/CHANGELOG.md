@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.43.1](https://github.com/phrase/strings-openapi/compare/go-v4.43.0...go-v4.43.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **API:** correct screenshot marker update/delete paths and marker schema ([#1456](https://github.com/phrase/strings-openapi/issues/1456)) ([6ad7f4f](https://github.com/phrase/strings-openapi/commit/6ad7f4f7e8e999cb21a21254432c8a52a691dcc8))
+* **Go:** read Pagination header when Link header is missing ([#1447](https://github.com/phrase/strings-openapi/issues/1447)) ([5f0bea5](https://github.com/phrase/strings-openapi/commit/5f0bea575b497c057bf7892890ed7071f1aa5db5))
+
 ## [4.43.0](https://github.com/phrase/strings-openapi/compare/go-v4.42.0...go-v4.43.0) (2026-12-16)
 
 
