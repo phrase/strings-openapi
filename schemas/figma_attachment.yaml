@@ -2,6 +2,8 @@
 figma_attachment:
   type: object
   title: figma_attachment
+  required:
+    - id
   properties:
     id:
       type: string

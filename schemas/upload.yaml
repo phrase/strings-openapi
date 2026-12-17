@@ -2,6 +2,8 @@
 upload:
   type: object
   title: upload
+  required:
+    - id
   properties:
     id:
       type: string

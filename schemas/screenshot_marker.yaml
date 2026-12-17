@@ -2,6 +2,8 @@
 screenshot_marker:
   type: object
   title: screenshot_marker
+  required:
+    - id
   properties:
     id:
       type: string

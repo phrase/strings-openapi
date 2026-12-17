@@ -419,6 +419,9 @@
       "authorization": {
         "type": "object",
         "title": "authorization",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -486,6 +489,9 @@
       "blacklisted_key": {
         "type": "object",
         "title": "blacklisted_key",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -512,6 +518,9 @@
       "check_issue": {
         "type": "object",
         "title": "check_issue",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -741,6 +750,9 @@
       "comment": {
         "type": "object",
         "title": "comment",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -798,6 +810,9 @@
       "comment_reaction": {
         "type": "object",
         "title": "comment_reaction",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -840,6 +855,9 @@
       "custom_metadata_property": {
         "type": "object",
         "title": "custom_metadata_property",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -949,6 +967,9 @@
       "key_preview": {
         "type": "object",
         "title": "key_preview",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -980,6 +1001,9 @@
       "account": {
         "type": "object",
         "title": "account",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -1065,6 +1089,9 @@
       "member": {
         "type": "object",
         "title": "member",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -1188,6 +1215,9 @@
       "member_project_detail": {
         "type": "object",
         "title": "member_project_detail",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -1463,6 +1493,9 @@
       "figma_attachment": {
         "type": "object",
         "title": "figma_attachment",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -1489,6 +1522,9 @@
       "glossary": {
         "type": "object",
         "title": "glossary",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -1551,6 +1587,9 @@
       "glossary_term": {
         "type": "object",
         "title": "glossary_term",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -1623,6 +1662,9 @@
       "glossary_term_translation": {
         "type": "object",
         "title": "glossary_term_translation",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -1653,6 +1695,9 @@
       "project_short": {
         "type": "object",
         "title": "project_short",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -1685,6 +1730,9 @@
           {
             "type": "object",
             "title": "project_member_specific",
+            "required": [
+              "id"
+            ],
             "properties": {
               "id": {
                 "type": "string"
@@ -1814,6 +1862,9 @@
       "locale": {
         "type": "object",
         "title": "locale",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -1912,6 +1963,9 @@
       "locale_download": {
         "type": "object",
         "title": "Async Locale Download",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -2099,6 +2153,9 @@
       "locale_user_preview": {
         "type": "object",
         "title": "locale_user_preview",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -2118,6 +2175,9 @@
       "locale_team_preview": {
         "type": "object",
         "title": "locale_team_preview",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -2134,6 +2194,9 @@
       "upload": {
         "type": "object",
         "title": "upload",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -2339,6 +2402,9 @@
       },
       "note": {
         "type": "object",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -2363,6 +2429,9 @@
       "project": {
         "type": "object",
         "title": "project",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -2388,6 +2457,9 @@
           "space": {
             "type": "object",
             "title": "space",
+            "required": [
+              "id"
+            ],
             "properties": {
               "id": {
                 "type": "string"
@@ -2595,6 +2667,9 @@
       "styleguide": {
         "type": "object",
         "title": "styleguide",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -2621,6 +2696,9 @@
       "styleguide_preview": {
         "type": "object",
         "title": "styleguide_preview",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -2792,6 +2870,9 @@
       "translation": {
         "type": "object",
         "title": "translation",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -2835,6 +2916,9 @@
           "linked_translation": {
             "type": "object",
             "title": "translation_parent",
+            "required": [
+              "id"
+            ],
             "properties": {
               "id": {
                 "type": "string"
@@ -2904,6 +2988,9 @@
       "translation_key": {
         "type": "object",
         "title": "translation_key",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3064,6 +3151,9 @@
         "nullable": true,
         "description": "The parent key's public identifier and name. Set for child keys.",
         "title": "translation_key_linked_key_parent",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -3092,6 +3182,9 @@
       "translation_order": {
         "type": "object",
         "title": "translation_order",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3194,6 +3287,9 @@
       },
       "pre_translation": {
         "type": "object",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -3321,6 +3417,9 @@
       "user_preview": {
         "type": "object",
         "title": "user_preview",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3345,6 +3444,9 @@
       "user_short": {
         "type": "object",
         "title": "user_short",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3369,6 +3471,9 @@
       "user": {
         "type": "object",
         "title": "user",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3403,6 +3508,9 @@
       "current_user": {
         "type": "object",
         "title": "user",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3445,6 +3553,9 @@
       "webhook": {
         "type": "object",
         "title": "webhook",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3490,6 +3601,9 @@
       "webhook_delivery": {
         "type": "object",
         "title": "webhook delivery",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3520,6 +3634,9 @@
       "space": {
         "type": "object",
         "title": "space",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3576,6 +3693,9 @@
       "team": {
         "type": "object",
         "title": "team",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3645,6 +3765,9 @@
       "team_detail": {
         "type": "object",
         "title": "team",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3717,6 +3840,9 @@
       "team_short": {
         "type": "object",
         "title": "team_short",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3743,6 +3869,9 @@
       "job": {
         "type": "object",
         "title": "job",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3974,6 +4103,9 @@
       "job_preview": {
         "type": "object",
         "title": "job_preview",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3990,6 +4122,9 @@
       "job_locale": {
         "type": "object",
         "title": "job_locale",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4073,6 +4208,9 @@
       "job_template": {
         "type": "object",
         "title": "job_template",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4169,6 +4307,9 @@
       "job_template_locales": {
         "type": "object",
         "title": "job_template_locale",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4176,6 +4317,9 @@
           "job_template": {
             "type": "object",
             "title": "job_template_preview",
+            "required": [
+              "id"
+            ],
             "properties": {
               "id": {
                 "type": "string"
@@ -4233,6 +4377,9 @@
       "job_comment": {
         "type": "object",
         "title": "job_comment",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4354,6 +4501,9 @@
       "distribution": {
         "type": "object",
         "title": "distribution",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4467,6 +4617,9 @@
       "release_preview": {
         "type": "object",
         "title": "release_preview",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4550,6 +4703,9 @@
       "release": {
         "type": "object",
         "title": "release",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4636,6 +4792,9 @@
       "release_trigger": {
         "type": "object",
         "title": "release_trigger",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4709,6 +4868,9 @@
       "screenshot": {
         "type": "object",
         "title": "screenshot",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4747,6 +4909,9 @@
       "screenshot_marker": {
         "type": "object",
         "title": "screenshot_marker",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4856,6 +5021,9 @@
       "notification": {
         "type": "object",
         "title": "notification",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4968,6 +5136,9 @@
       "notification_group": {
         "type": "object",
         "title": "notification_group",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4994,6 +5165,9 @@
       "notification_group_detail": {
         "type": "object",
         "title": "notification_group_detail",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -5089,6 +5263,9 @@
       "organization_job_template": {
         "type": "object",
         "title": "organization_job_template",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -5275,6 +5452,9 @@
       "repo_sync": {
         "type": "object",
         "title": "repo_sync",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -5390,6 +5570,9 @@
       "repo_sync_event": {
         "type": "object",
         "title": "repo_sync_event",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -5475,6 +5658,9 @@
       "automation": {
         "type": "object",
         "title": "automation",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -5587,6 +5773,9 @@
       "automation_event": {
         "type": "object",
         "title": "automation_event",
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -6670,6 +6859,9 @@
                   "items": {
                     "type": "object",
                     "title": "document",
+                    "required": [
+                      "id"
+                    ],
                     "properties": {
                       "id": {
                         "type": "string"
@@ -22663,6 +22855,9 @@
                   "items": {
                     "type": "object",
                     "title": "project_member",
+                    "required": [
+                      "id"
+                    ],
                     "properties": {
                       "id": {
                         "type": "string"

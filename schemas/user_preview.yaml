@@ -2,6 +2,8 @@
 user_preview:
   type: object
   title: user_preview
+  required:
+    - id
   properties:
     id:
       type: string

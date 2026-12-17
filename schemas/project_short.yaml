@@ -2,6 +2,8 @@
 project_short:
   type: object
   title: project_short
+  required:
+    - id
   properties:
     id:
       type: string

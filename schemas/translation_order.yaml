@@ -2,6 +2,8 @@
 translation_order:
   type: object
   title: translation_order
+  required:
+    - id
   properties:
     id:
       type: string

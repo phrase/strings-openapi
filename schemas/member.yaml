@@ -2,6 +2,8 @@
 member:
   type: object
   title: member
+  required:
+    - id
   properties:
     id:
       type: string

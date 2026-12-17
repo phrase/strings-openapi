@@ -2,6 +2,8 @@
 glossary_term:
   type: object
   title: glossary_term
+  required:
+    - id
   properties:
     id:
       type: string

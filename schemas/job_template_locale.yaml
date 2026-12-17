@@ -2,6 +2,8 @@
 job_template_locale:
   type: object
   title: job_template_locale
+  required:
+    - id
   properties:
     id:
       type: string

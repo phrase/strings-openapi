@@ -2,6 +2,8 @@
 space:
   type: object
   title: space
+  required:
+    - id
   properties:
     id:
       type: string

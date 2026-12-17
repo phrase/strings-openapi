@@ -2,6 +2,8 @@
 job_template:
   type: object
   title: job_template
+  required:
+    - id
   properties:
     id:
       type: string

@@ -2,6 +2,8 @@
 project_member_specific:
   type: object
   title: project_member_specific
+  required:
+    - id
   properties:
     id:
       type: string

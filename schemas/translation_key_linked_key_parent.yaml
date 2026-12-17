@@ -4,6 +4,8 @@ translation_key_linked_key_parent:
   nullable: true
   description: The parent key's public identifier and name. Set for child keys.
   title: translation_key_linked_key_parent
+  required:
+    - id
   properties:
     id:
       type: string

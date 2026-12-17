@@ -2,6 +2,8 @@
 check_issue:
   type: object
   title: check_issue
+  required:
+    - id
   properties:
     id:
       type: string

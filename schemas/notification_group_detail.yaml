@@ -2,6 +2,8 @@
 notification_group_detail:
   type: object
   title: notification_group_detail
+  required:
+    - id
   properties:
     id:
       type: string

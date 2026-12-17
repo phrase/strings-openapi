@@ -2,6 +2,8 @@
 locale_download:
   type: object
   title: Async Locale Download
+  required:
+    - id
   properties:
     id:
       type: string
