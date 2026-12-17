@@ -8879,8 +8879,8 @@
       },
       "patch": {
         "summary": "Update an invitation",
-        "description": "Updates a pending invitation. Only invitations that have not yet been accepted can be updated.\n\nWhen `team_ids`, `space_ids`, or `project_ids` are included in the request, the caller\nmust have permission to manage every team, space, or project that is being added to or\nremoved from the invitation. Items remaining unchanged are not checked. If the caller\nlacks the required permission for any item in the delta, the request returns `422` with\nan error on the relevant field (`team_ids`, `space_ids`, or `project_ids`).\n",
-        "operationId": "invitations/update",
+        "description": "Update an existing invitation (must not be accepted yet). The `email` cannot be updated. Developers and translators need `project_ids` and `locale_ids` assigned to access them. Access token scope must include `team.manage`.\n\nWhen `team_ids`, `space_ids` or `project_ids` are sent, the caller must be allowed to manage every team, space or project that is added to or removed from the invitation. Items that stay unchanged are not checked. If the caller may not manage one of them, the request returns `422` with an error on that field (`team_ids`, `space_ids` or `project_ids`).\n",
+        "operationId": "invitation/update",
         "tags": [
           "Invitations"
         ],
@@ -8952,45 +8952,44 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "title": "invitations/update/parameters",
+                "title": "invitation/update/parameters",
                 "properties": {
-                  "email": {
-                    "description": "Email address of the invited user.",
-                    "type": "string",
-                    "example": "example@phraseapp.com"
-                  },
                   "role": {
-                    "description": "Role to assign to the invited user.",
+                    "description": "Invitiation role, can be any of Manager, Developer, Translator",
                     "type": "string",
-                    "example": "Developer"
+                    "example": "Invitiation role"
                   },
                   "project_ids": {
-                    "description": "List of project codes to grant the invited user access to. The caller must have permission to manage membership for every project being added or removed; projects remaining unchanged are not validated.\n",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
+                    "description": "List of project ids the invited user has access to",
+                    "type": "string",
+                    "example": "abcd1234abcd1234abcd1234,abcd1234abcd1234abcd1235"
                   },
                   "locale_ids": {
-                    "description": "List of locale codes the invited user should have access to.",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
+                    "description": "List of locale ids the invited user has access to",
+                    "type": "string",
+                    "example": "abcd1234abcd1234abcd1234,abcd1234abcd1234abcd1235"
                   },
                   "space_ids": {
-                    "description": "List of space codes to assign the invited user to. The caller must have permission to manage membership for every space being added or removed; spaces remaining unchanged are not validated.\n",
+                    "description": "List of spaces the user is assigned to.",
                     "type": "array",
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "example": [
+                      "abcd1234abcd1234abcd1234",
+                      "abcd1234abcd1234abcd1235"
+                    ]
                   },
                   "team_ids": {
-                    "description": "List of team codes to assign the invited user to. The caller must have permission to manage membership for every team being added or removed; teams remaining unchanged are not validated.\n",
+                    "description": "List of teams the user is assigned to.",
                     "type": "array",
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "example": [
+                      "abcd1234abcd1234abcd1234",
+                      "abcd1234abcd1234abcd1235"
+                    ]
                   },
                   "default_locale_codes": {
                     "description": "List of default locales for the user.",
@@ -9004,8 +9003,14 @@
                     ]
                   },
                   "permissions": {
-                    "description": "Additional permission assignments for the invited user.",
-                    "type": "object"
+                    "description": "Additional permissions depending on invitation role.",
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "example": {
+                      "create_upload": true
+                    }
                   }
                 }
               }
