@@ -19,6 +19,7 @@ job_details:
             "$ref": "./locale_preview.yaml#/locale_preview"
         keys:
           type: array
+          description: "Returned as `null` when `omit_translation_keys=true` is supplied on the request."
           items:
             "$ref": "./key_preview.yaml#/key_preview"
         annotations:

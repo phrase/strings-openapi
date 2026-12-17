@@ -7,8 +7,8 @@ job_comment:
       type: string
     message:
       type: string
-    job_id:
-      type: string
+    has_replies:
+      type: boolean
     user:
       "$ref": "./user_preview.yaml#/user_preview"
     created_at:
@@ -21,10 +21,14 @@ job_comment:
       type: array
       items:
         "$ref": "./user_preview.yaml#/user_preview"
+    locales:
+      type: array
+      items:
+        "$ref": "./locale_preview.yaml#/locale_preview"
   example:
     id: abcd1234cdef1234abcd1234cdef1234
     message: Some message...
-    job_id: abcd1234cdef1234abcd1234cdef1234
+    has_replies: false
     user:
       id: abcd1234cdef1234abcd1234cdef1234
       username: joe.doe

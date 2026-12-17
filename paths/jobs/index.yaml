@@ -14,7 +14,7 @@ parameters:
 - "$ref": "../../parameters.yaml#/job_assignee"
 - "$ref": "../../parameters.yaml#/job_state"
 - description: |-
-    Filter by multiple job states at once. Accepted values are the same as `state`. When supplied, `state` is ignored. Rejected with `400 Bad Request` if any value is unknown.
+    Filter by multiple job states at once. Accepted values are the same as `state`. If `state` is also given, both filters apply. Rejected with `400 Bad Request` if any value is unknown.
   name: states
   in: query
   example:
@@ -32,6 +32,14 @@ parameters:
   schema:
     type: string
 - "$ref": "../../parameters.yaml#/job_updated_since"
+- description: |-
+    When `true`, lists jobs of the main project and all of its branches. Ignored when `branch` is given.
+  name: include_branches
+  in: query
+  example: true
+  schema:
+    type: boolean
+    default: false
 responses:
   '200':
     description: OK

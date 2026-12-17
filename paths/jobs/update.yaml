@@ -85,6 +85,17 @@ requestBody:
             type: string
             nullable: true
             example: https://example.atlassian.net/browse/FOO
+          source_locale_id:
+            description: The API id of the source language. Omit to keep the current source locale; send an empty string to reset it to the project's default locale.
+            type: string
+            example: abcd1234cdef1234abcd1234cdef1234
+          translation_key_ids:
+            description: ids of keys the job should contain. Replaces the job's keys; keys not listed are removed from the job. Omit to keep the current keys.
+            type: array
+            items:
+              type: string
+            example:
+            - abcd1234cdef1234abcd1234cdef1234
           target_locale_ids:
             description: List of target locales for the job.
             type: array
