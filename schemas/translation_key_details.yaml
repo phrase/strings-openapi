@@ -9,8 +9,6 @@ translation_key_details:
         type: string
       comments_count:
         type: integer
-      max_characters_allowed:
-        type: integer
       screenshot_url:
         type: string
       unformatted:
