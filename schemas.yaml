@@ -176,6 +176,8 @@ schemas:
     "$ref": schemas/variable.yaml#/variable
   icu:
     "$ref": schemas/icu.yaml#/skeleton
+  skeleton_cldr_version:
+    "$ref": schemas/icu.yaml#/skeleton_cldr_version
   notification:
     "$ref": schemas/notification.yaml#/notification
   notification_group:

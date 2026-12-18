@@ -1,0 +1,124 @@
+---
+summary: Build ICU skeletons for a translation
+description: |
+  Generates ICU message format skeletons for a stored translation, identified by
+  its code. If `content` is provided in the request body it overrides the stored
+  translation content; otherwise the stored content is used.
+
+  Stored translation content is subject to the same 100,000-character limit as
+  request-supplied content; translations exceeding that limit return `422`.
+
+  Duplicate values in `locale_codes` are silently deduplicated; each locale
+  appears at most once in the response.
+
+  **Request limits**
+
+  | Field | Limit |
+  |---|---|
+  | `content` length (request-supplied or stored) | 100,000 characters |
+  | `locale_codes` entries | 1,200 |
+  | `locale_codes` entry length | 100 characters |
+  | Combined output across all locales | 2 MB |
+  | Nesting depth of plural/select/selectordinal (with `keep_content=true`) | 5 levels |
+operationId: translations/icu_skeleton
+tags:
+- Translations
+parameters:
+- "$ref": "../../parameters.yaml#/X-PhraseApp-OTP"
+- "$ref": "../../parameters.yaml#/project_id"
+- "$ref": "../../parameters.yaml#/id"
+requestBody:
+  required: false
+  content:
+    application/json:
+      schema:
+        title: translations/icu_skeleton/parameters
+        type: object
+        properties:
+          content:
+            type: string
+            maxLength: 100000
+            description: >
+              ICU message content to generate skeletons for. When omitted,
+              the stored content of the translation identified by `id` is used.
+            example: "There {number, plural, one{is one chair} other{are multiple chairs}}."
+          locale_codes:
+            type: array
+            maxItems: 1200
+            items:
+              type: string
+              maxLength: 100
+            description: >
+              Locale codes for which to generate skeletons.
+              Duplicates are silently deduplicated.
+            example:
+              - en
+              - pl
+              - ar
+          keep_content:
+            type: boolean
+            description: >
+              When `true`, preserves text content inside each plural, select,
+              and selectordinal branch. Defaults to `false`.
+            example: false
+          zero_form_enabled:
+            type: boolean
+            description: >
+              When `true`, includes a zero form in plural skeletons.
+              Defaults to `false`.
+            example: false
+          cldr_version:
+            "$ref": "../../schemas/icu.yaml#/skeleton_cldr_version"
+responses:
+  '200':
+    description: Skeletons generated successfully.
+    headers:
+      X-Rate-Limit-Limit:
+        "$ref": "../../headers.yaml#/X-Rate-Limit-Limit"
+      X-Rate-Limit-Remaining:
+        "$ref": "../../headers.yaml#/X-Rate-Limit-Remaining"
+      X-Rate-Limit-Reset:
+        "$ref": "../../headers.yaml#/X-Rate-Limit-Reset"
+    content:
+      application/json:
+        schema:
+          type: object
+          description: Map of locale code to skeleton string.
+          additionalProperties:
+            type: string
+          example:
+            pl: "{number, plural, offset:0 one{} few{} many{} other{}}"
+  '400':
+    "$ref": "../../responses.yaml#/400"
+  '401':
+    "$ref": "../../responses.yaml#/401"
+  '403':
+    "$ref": "../../responses.yaml#/403"
+  '404':
+    "$ref": "../../responses.yaml#/404"
+  '422':
+    description: |
+      The request could not be processed. Returned when:
+      - `content` is not a string or exceeds 100,000 characters (including
+        stored translation content when `content` is omitted from the request);
+      - `locale_codes` is not an array of strings, contains more than
+        1,200 entries, or any entry exceeds 100 characters;
+      - the ICU content fails to parse;
+      - the content is too deeply nested (more than 5 levels of
+        plural/select/selectordinal with `keep_content=true`, or the
+        parser stack overflows); or
+      - the combined skeleton output across all locales exceeds 2 MB.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            error:
+              type: string
+              description: Description of the error.
+          required:
+            - error
+          example:
+            error: "Expected \"{\" but found \"n\""
+  '429':
+    "$ref": "../../responses.yaml#/429"

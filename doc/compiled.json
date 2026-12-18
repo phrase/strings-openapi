@@ -4853,6 +4853,11 @@
           "de": "{number, plural, one {} other {}}"
         }
       },
+      "skeleton_cldr_version": {
+        "type": "string",
+        "description": "Pluralization rule set to use when generating skeletons. Accepts a CLDR version string such as `cldr48`, or `legacy` for pre-CLDR behaviour. When omitted, the project's configured version is used.\n",
+        "example": "cldr48"
+      },
       "notification": {
         "type": "object",
         "title": "notification",
@@ -6357,7 +6362,7 @@
     "/icu/skeleton": {
       "post": {
         "summary": "Build ICU skeletons",
-        "description": "Generates ICU (International Components for Unicode) message format skeletons for a given source string across one or more locales. An ICU skeleton strips the literal text from a pluralized or select message while preserving its structural rules — argument names, plural categories, select cases, and ordinal forms — adjusted to the pluralization rules of each requested locale.\n\nUse this endpoint to normalize translation templates before importing them into locale files, or to validate that a source string carries the plural forms required by a target language.\n\nEither `content` or `id` must be provided — supplying both or neither returns 400. When `id` is used and the referenced translation does not exist, the endpoint returns 404. When the source string is not valid ICU message format syntax, the endpoint returns 422 with an `error` field describing the parse failure.\n",
+        "description": "Generates ICU message format skeletons from the provided content for each of\nthe given locale codes. Skeletons normalize plural and select forms to match\neach locale's required plural categories, and optionally preserve text content\ninside each branch.\n\nDuplicate values in `locale_codes` are silently deduplicated; each locale\nappears at most once in the response.\n\n**Request limits**\n\n| Field | Limit |\n|---|---|\n| `content` length | 100,000 characters |\n| `locale_codes` entries | 1,200 |\n| `locale_codes` entry length | 100 characters |\n| Combined output across all locales | 2 MB |\n| Nesting depth of plural/select/selectordinal (with `keep_content=true`) | 5 levels |\n",
         "operationId": "icu/skeleton",
         "tags": [
           "ICU"
@@ -6374,77 +6379,54 @@
           }
         ],
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
                 "title": "icu/skeleton/parameters",
+                "type": "object",
                 "properties": {
                   "content": {
-                    "description": "Source ICU message string to derive skeletons from. Mutually exclusive with `id`; exactly one of the two must be provided.\n",
                     "type": "string",
-                    "example": "{count, plural, one {One item} other {# items}}"
-                  },
-                  "id": {
-                    "description": "Code of an existing translation to source content from. Mutually exclusive with `content`; exactly one of the two must be provided. Returns 404 when the translation does not exist.\n",
-                    "type": "string",
-                    "example": "abcd1234abcd1234abcd1234abcd1234"
+                    "maxLength": 100000,
+                    "description": "ICU message content to generate skeletons for.",
+                    "example": "There {number, plural, one{is one chair} other{are multiple chairs}}."
                   },
                   "locale_codes": {
-                    "description": "Locale codes for which to generate skeletons. The pluralization rules of each locale determine which plural forms appear in the output.\n",
                     "type": "array",
+                    "maxItems": 1200,
                     "items": {
                       "type": "string",
-                      "example": "en"
+                      "maxLength": 100
                     },
+                    "description": "Locale codes for which to generate skeletons. Duplicates are silently deduplicated.\n",
                     "example": [
                       "en",
-                      "de"
+                      "pl",
+                      "ar"
                     ]
                   },
                   "keep_content": {
-                    "description": "When true, preserves the existing translation text in each plural form and adds any missing forms for the locale rather than stripping all literal content.",
                     "type": "boolean",
+                    "description": "When `true`, preserves text content inside each plural, select, and selectordinal branch. Defaults to `false`.\n",
                     "example": false
                   },
                   "zero_form_enabled": {
-                    "description": "When true, includes the zero plural form in the generated skeleton for locales that support it.",
                     "type": "boolean",
+                    "description": "When `true`, includes a zero form in plural skeletons. Defaults to `false`.\n",
                     "example": false
                   },
                   "cldr_version": {
-                    "description": "Pluralization rule set to use when constructing skeletons. Pass `legacy` for pre-CLDR behaviour, or a CLDR version string such as `cldr48`. Defaults to the project's configured version when omitted.",
-                    "type": "string",
-                    "example": "cldr48"
+                    "$ref": "#/components/schemas/skeleton_cldr_version"
                   }
-                },
-                "oneOf": [
-                  {
-                    "required": [
-                      "content"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "id"
-                    ]
-                  }
-                ]
+                }
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/icu"
-                }
-              }
-            },
+            "description": "Skeletons generated successfully.",
             "headers": {
               "X-Rate-Limit-Limit": {
                 "$ref": "#/components/headers/X-Rate-Limit-Limit"
@@ -6454,9 +6436,21 @@
               },
               "X-Rate-Limit-Reset": {
                 "$ref": "#/components/headers/X-Rate-Limit-Reset"
-              },
-              "Link": {
-                "$ref": "#/components/headers/Link"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Map of locale code to skeleton string.",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "example": {
+                    "pl": "{number, plural, offset:0 one{} few{} many{} other{}}",
+                    "ar": "{number, plural, offset:0 zero{} one{} two{} few{} many{} other{}}"
+                  }
+                }
               }
             }
           },
@@ -6469,22 +6463,23 @@
           "403": {
             "$ref": "#/components/responses/403"
           },
-          "404": {
-            "$ref": "#/components/responses/404"
-          },
           "422": {
-            "description": "Unprocessable entity. Returned when the source string is not valid ICU message format syntax. The response body contains an `error` field with a human-readable description of the parse failure. Correct the ICU syntax in the source string and retry.",
+            "description": "The request could not be processed. Returned when:\n- `content` is not a string or exceeds 100,000 characters;\n- `locale_codes` is not an array of strings, contains more than\n  1,200 entries, or any entry exceeds 100 characters;\n- the ICU content fails to parse;\n- the content is too deeply nested (more than 5 levels of\n  plural/select/selectordinal with `keep_content=true`, or the\n  parser stack overflows); or\n- the combined skeleton output across all locales exceeds 2 MB.\n",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "title": "icu/skeleton/error",
                   "properties": {
                     "error": {
                       "type": "string",
-                      "description": "Human-readable description of the ICU message format parse failure.",
-                      "example": "Expected \"#\" but \"x\" found."
+                      "description": "Description of the error."
                     }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "example": {
+                    "error": "Expected \"{\" but found \"n\""
                   }
                 }
               }
@@ -30330,6 +30325,140 @@
           }
         },
         "x-cli-version": "2.5"
+      }
+    },
+    "/projects/{project_id}/translations/{id}/icu/skeleton": {
+      "post": {
+        "summary": "Build ICU skeletons for a translation",
+        "description": "Generates ICU message format skeletons for a stored translation, identified by\nits code. If `content` is provided in the request body it overrides the stored\ntranslation content; otherwise the stored content is used.\n\nStored translation content is subject to the same 100,000-character limit as\nrequest-supplied content; translations exceeding that limit return `422`.\n\nDuplicate values in `locale_codes` are silently deduplicated; each locale\nappears at most once in the response.\n\n**Request limits**\n\n| Field | Limit |\n|---|---|\n| `content` length (request-supplied or stored) | 100,000 characters |\n| `locale_codes` entries | 1,200 |\n| `locale_codes` entry length | 100 characters |\n| Combined output across all locales | 2 MB |\n| Nesting depth of plural/select/selectordinal (with `keep_content=true`) | 5 levels |\n",
+        "operationId": "translations/icu_skeleton",
+        "tags": [
+          "Translations"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-PhraseApp-OTP"
+          },
+          {
+            "$ref": "#/components/parameters/project_id"
+          },
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "translations/icu_skeleton/parameters",
+                "type": "object",
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "maxLength": 100000,
+                    "description": "ICU message content to generate skeletons for. When omitted, the stored content of the translation identified by `id` is used.\n",
+                    "example": "There {number, plural, one{is one chair} other{are multiple chairs}}."
+                  },
+                  "locale_codes": {
+                    "type": "array",
+                    "maxItems": 1200,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "description": "Locale codes for which to generate skeletons. Duplicates are silently deduplicated.\n",
+                    "example": [
+                      "en",
+                      "pl",
+                      "ar"
+                    ]
+                  },
+                  "keep_content": {
+                    "type": "boolean",
+                    "description": "When `true`, preserves text content inside each plural, select, and selectordinal branch. Defaults to `false`.\n",
+                    "example": false
+                  },
+                  "zero_form_enabled": {
+                    "type": "boolean",
+                    "description": "When `true`, includes a zero form in plural skeletons. Defaults to `false`.\n",
+                    "example": false
+                  },
+                  "cldr_version": {
+                    "$ref": "#/components/schemas/skeleton_cldr_version"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Skeletons generated successfully.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "$ref": "#/components/headers/X-Rate-Limit-Limit"
+              },
+              "X-Rate-Limit-Remaining": {
+                "$ref": "#/components/headers/X-Rate-Limit-Remaining"
+              },
+              "X-Rate-Limit-Reset": {
+                "$ref": "#/components/headers/X-Rate-Limit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Map of locale code to skeleton string.",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "example": {
+                    "pl": "{number, plural, offset:0 one{} few{} many{} other{}}"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "422": {
+            "description": "The request could not be processed. Returned when:\n- `content` is not a string or exceeds 100,000 characters (including\n  stored translation content when `content` is omitted from the request);\n- `locale_codes` is not an array of strings, contains more than\n  1,200 entries, or any entry exceeds 100 characters;\n- the ICU content fails to parse;\n- the content is too deeply nested (more than 5 levels of\n  plural/select/selectordinal with `keep_content=true`, or the\n  parser stack overflows); or\n- the combined skeleton output across all locales exceeds 2 MB.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Description of the error."
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "example": {
+                    "error": "Expected \"{\" but found \"n\""
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          }
+        }
       }
     },
     "/projects/{project_id}/translations/verify": {

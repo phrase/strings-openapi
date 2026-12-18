@@ -659,6 +659,9 @@
 "/projects/{project_id}/translations/{id}/include":
   patch:
     "$ref": "./paths/translations/include.yaml"
+"/projects/{project_id}/translations/{id}/icu/skeleton":
+  post:
+    "$ref": "./paths/translations/icu_skeleton.yaml"
 "/projects/{project_id}/translations/verify":
   patch:
     "$ref": "./paths/translations/batch_verify.yaml"
