@@ -26914,6 +26914,11 @@
                     "description": "Personal access token for the git provider. Required when `connection_type` is `token` or `self_hosted`; not used for `github_app`. Accepted only when the request is authenticated via an `Authorization: Bearer` header or HTTP Basic credentials. When the request is authenticated via the `access_token` query or body parameter, this field is not accepted and the request returns `422`.\n",
                     "example": "ghp_xxxxxxxxxxxxxxxxxxxx"
                   },
+                  "git_access_token": {
+                    "type": "string",
+                    "description": "Git access token for the repository. Always used as the git credential, regardless of how the request is authenticated. When both `access_token` and `git_access_token` are supplied, `git_access_token` takes precedence.\n",
+                    "example": "ghp_xxxxxxxxxxxxxxxxxxxx"
+                  },
                   "custom_api_endpoint": {
                     "description": "Custom API endpoint URL for self-hosted Git instances. Required when `connection_type` is `self_hosted`.",
                     "type": "string",
@@ -27131,6 +27136,10 @@
                   "access_token": {
                     "type": "string",
                     "description": "Replaces the stored git provider access token. Only accepted for syncs that connect via a personal or self-hosted access token; returns `422` for syncs using other authentication methods. The new token must be able to access the same repository the sync is already configured for. When the request is authenticated via the `access_token` query or body parameter, this field is not applied and the stored token remains unchanged. Never returned in the response.\n"
+                  },
+                  "git_access_token": {
+                    "type": "string",
+                    "description": "Git access token for the repository. Always used as the git credential, regardless of how the request is authenticated. When both `access_token` and `git_access_token` are supplied, `git_access_token` takes precedence. Submitting a blank value returns a 422 error. Never returned in the response.\n"
                   },
                   "export_triggers": {
                     "type": "array",

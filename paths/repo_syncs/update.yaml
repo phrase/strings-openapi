@@ -78,6 +78,14 @@ requestBody:
               request is authenticated via the `access_token` query or body
               parameter, this field is not applied and the stored token
               remains unchanged. Never returned in the response.
+          git_access_token:
+            type: string
+            description: >
+              Git access token for the repository. Always used as the git
+              credential, regardless of how the request is authenticated.
+              When both `access_token` and `git_access_token` are supplied,
+              `git_access_token` takes precedence. Submitting a blank value
+              returns a 422 error. Never returned in the response.
           export_triggers:
             type: array
             description: >

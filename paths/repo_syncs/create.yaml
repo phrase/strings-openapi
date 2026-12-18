@@ -129,6 +129,14 @@ requestBody:
               `access_token` query or body parameter, this field is not
               accepted and the request returns `422`.
             example: ghp_xxxxxxxxxxxxxxxxxxxx
+          git_access_token:
+            type: string
+            description: >
+              Git access token for the repository. Always used as the git
+              credential, regardless of how the request is authenticated.
+              When both `access_token` and `git_access_token` are supplied,
+              `git_access_token` takes precedence.
+            example: ghp_xxxxxxxxxxxxxxxxxxxx
           custom_api_endpoint:
             description: Custom API endpoint URL for self-hosted Git instances. Required when `connection_type` is `self_hosted`.
             type: string
