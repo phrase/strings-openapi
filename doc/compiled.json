@@ -26911,8 +26911,9 @@
                   },
                   "access_token": {
                     "type": "string",
-                    "description": "Personal access token for the git provider. Required when `connection_type` is `token` or `self_hosted`; not used for `github_app`. Accepted only when the request is authenticated via an `Authorization: Bearer` header or HTTP Basic credentials. When the request is authenticated via the `access_token` query or body parameter, this field is not accepted and the request returns `422`.\n",
-                    "example": "ghp_xxxxxxxxxxxxxxxxxxxx"
+                    "description": "Personal access token for the git provider. Required when `connection_type` is `token` or `self_hosted`; not used for `github_app`. Accepted only when the request is authenticated via an `Authorization: Bearer` header or HTTP Basic credentials. When the request is authenticated via the `access_token` query or body parameter, this field is not accepted and the request returns `422`. This parameter is deprecated. Please use `git_access_token` instead.\n",
+                    "example": "ghp_xxxxxxxxxxxxxxxxxxxx",
+                    "deprecated": true
                   },
                   "git_access_token": {
                     "type": "string",
@@ -27135,7 +27136,8 @@
                   },
                   "access_token": {
                     "type": "string",
-                    "description": "Replaces the stored git provider access token. Only accepted for syncs that connect via a personal or self-hosted access token; returns `422` for syncs using other authentication methods. The new token must be able to access the same repository the sync is already configured for. When the request is authenticated via the `access_token` query or body parameter, this field is not applied and the stored token remains unchanged. Never returned in the response.\n"
+                    "description": "Replaces the stored git provider access token. Only accepted for syncs that connect via a personal or self-hosted access token; returns `422` for syncs using other authentication methods. The new token must be able to access the same repository the sync is already configured for. When the request is authenticated via the `access_token` query or body parameter, this field is not applied and the stored token remains unchanged. Never returned in the response. This parameter is deprecated. Please use `git_access_token` instead.\n",
+                    "deprecated": true
                   },
                   "git_access_token": {
                     "type": "string",

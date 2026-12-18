@@ -127,8 +127,10 @@ requestBody:
               via an `Authorization: Bearer` header or HTTP Basic
               credentials. When the request is authenticated via the
               `access_token` query or body parameter, this field is not
-              accepted and the request returns `422`.
+              accepted and the request returns `422`. This parameter is
+              deprecated. Please use `git_access_token` instead.
             example: ghp_xxxxxxxxxxxxxxxxxxxx
+            deprecated: true
           git_access_token:
             type: string
             description: >
