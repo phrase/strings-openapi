@@ -127,7 +127,17 @@ requestBody:
               via an `Authorization: Bearer` header or HTTP Basic
               credentials. When the request is authenticated via the
               `access_token` query or body parameter, this field is not
-              accepted and the request returns `422`.
+              accepted and the request returns `422`. This parameter is
+              deprecated. Please use `git_access_token` instead.
+            example: ghp_xxxxxxxxxxxxxxxxxxxx
+            deprecated: true
+          git_access_token:
+            type: string
+            description: >
+              Git access token for the repository. Always used as the git
+              credential, regardless of how the request is authenticated.
+              When both `access_token` and `git_access_token` are supplied,
+              `git_access_token` takes precedence.
             example: ghp_xxxxxxxxxxxxxxxxxxxx
           custom_api_endpoint:
             description: Custom API endpoint URL for self-hosted Git instances. Required when `connection_type` is `self_hosted`.
