@@ -2,6 +2,8 @@
 repo_sync_event:
   type: object
   title: repo_sync_event
+  required:
+    - id
   properties:
     id:
       type: string

@@ -2,6 +2,8 @@
 automation:
   type: object
   title: automation
+  required:
+    - id
   properties:
     id:
       type: string

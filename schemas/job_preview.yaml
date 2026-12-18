@@ -2,6 +2,8 @@
 job_preview:
   type: object
   title: job_preview
+  required:
+    - id
   properties:
     id:
       type: string

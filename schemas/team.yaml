@@ -2,6 +2,8 @@
 team:
   type: object
   title: team
+  required:
+    - id
   properties:
     id:
       type: string

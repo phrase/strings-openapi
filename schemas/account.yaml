@@ -2,6 +2,8 @@
 account:
   type: object
   title: account
+  required:
+    - id
   properties:
     id:
       type: string

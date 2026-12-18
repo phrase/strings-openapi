@@ -2,6 +2,8 @@
 screenshot:
   type: object
   title: screenshot
+  required:
+    - id
   properties:
     id:
       type: string

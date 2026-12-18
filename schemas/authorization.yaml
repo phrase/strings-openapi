@@ -2,6 +2,8 @@
 authorization:
   type: object
   title: authorization
+  required:
+    - id
   properties:
     id:
       type: string

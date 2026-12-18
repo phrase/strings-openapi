@@ -2,6 +2,8 @@
 user:
   type: object
   title: user
+  required:
+    - id
   properties:
     id:
       type: string

@@ -2,6 +2,8 @@
 custom_metadata_property:
   type: object
   title: custom_metadata_property
+  required:
+    - id
   properties:
     id:
       type: string
