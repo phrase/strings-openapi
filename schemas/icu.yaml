@@ -9,3 +9,11 @@ skeleton:
   example:
     en: "{number, plural, one {} other {}}"
     de: "{number, plural, one {} other {}}"
+skeleton_cldr_version:
+  type: string
+  description: >
+    Pluralization rule set to use when generating skeletons.
+    Accepts a CLDR version string such as `cldr48`, or `legacy` for
+    pre-CLDR behaviour. When omitted, the project's configured version
+    is used.
+  example: cldr48

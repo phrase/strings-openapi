@@ -1,11 +1,23 @@
 ---
 summary: Build ICU skeletons
 description: |
-  Generates ICU (International Components for Unicode) message format skeletons for a given source string across one or more locales. An ICU skeleton strips the literal text from a pluralized or select message while preserving its structural rules — argument names, plural categories, select cases, and ordinal forms — adjusted to the pluralization rules of each requested locale.
+  Generates ICU message format skeletons from the provided content for each of
+  the given locale codes. Skeletons normalize plural and select forms to match
+  each locale's required plural categories, and optionally preserve text content
+  inside each branch.
 
-  Use this endpoint to normalize translation templates before importing them into locale files, or to validate that a source string carries the plural forms required by a target language.
+  Duplicate values in `locale_codes` are silently deduplicated; each locale
+  appears at most once in the response.
 
-  Either `content` or `id` must be provided — supplying both or neither returns 400. When `id` is used and the referenced translation does not exist, the endpoint returns 404. When the source string is not valid ICU message format syntax, the endpoint returns 422 with an `error` field describing the parse failure.
+  **Request limits**
+
+  | Field | Limit |
+  |---|---|
+  | `content` length | 100,000 characters |
+  | `locale_codes` entries | 1,200 |
+  | `locale_codes` entry length | 100 characters |
+  | Combined output across all locales | 2 MB |
+  | Nesting depth of plural/select/selectordinal (with `keep_content=true`) | 5 levels |
 operationId: icu/skeleton
 tags:
 - ICU
@@ -18,71 +30,48 @@ x-code-samples:
     --data '{"content":"{number, plural, one {One} other {%{n}}}","locale_codes":["en"],"zero_form_enabled": true}' \
     --access_token <token>
 requestBody:
-  required: true
+  required: false
   content:
     application/json:
       schema:
-        type: object
         title: icu/skeleton/parameters
+        type: object
         properties:
           content:
-            description: >
-              Source ICU message string to derive skeletons from. Mutually
-              exclusive with `id`; exactly one of the two must be provided.
             type: string
-            example: '{count, plural, one {One item} other {# items}}'
-          id:
-            description: >
-              Code of an existing translation to source content from. Mutually
-              exclusive with `content`; exactly one of the two must be
-              provided. Returns 404 when the translation does not exist.
-            type: string
-            example: abcd1234abcd1234abcd1234abcd1234
+            maxLength: 100000
+            description: ICU message content to generate skeletons for.
+            example: "There {number, plural, one{is one chair} other{are multiple chairs}}."
           locale_codes:
-            description: >
-              Locale codes for which to generate skeletons. The pluralization
-              rules of each locale determine which plural forms appear in the
-              output.
             type: array
+            maxItems: 1200
             items:
               type: string
-              example: en
+              maxLength: 100
+            description: >
+              Locale codes for which to generate skeletons.
+              Duplicates are silently deduplicated.
             example:
               - en
-              - de
+              - pl
+              - ar
           keep_content:
-            description: >-
-              When true, preserves the existing translation text in each
-              plural form and adds any missing forms for the locale rather
-              than stripping all literal content.
             type: boolean
+            description: >
+              When `true`, preserves text content inside each plural, select,
+              and selectordinal branch. Defaults to `false`.
             example: false
           zero_form_enabled:
-            description: >-
-              When true, includes the zero plural form in the generated
-              skeleton for locales that support it.
             type: boolean
+            description: >
+              When `true`, includes a zero form in plural skeletons.
+              Defaults to `false`.
             example: false
           cldr_version:
-            description: >-
-              Pluralization rule set to use when constructing skeletons. Pass
-              `legacy` for pre-CLDR behaviour, or a CLDR version string such
-              as `cldr48`. Defaults to the project's configured version when
-              omitted.
-            type: string
-            example: cldr48
-        oneOf:
-          - required:
-              - content
-          - required:
-              - id
+            "$ref": "../../schemas/icu.yaml#/skeleton_cldr_version"
 responses:
   '200':
-    description: OK
-    content:
-      application/json:
-        schema:
-          "$ref": "../../schemas/icu.yaml#/skeleton"
+    description: Skeletons generated successfully.
     headers:
       X-Rate-Limit-Limit:
         "$ref": "../../headers.yaml#/X-Rate-Limit-Limit"
@@ -90,32 +79,45 @@ responses:
         "$ref": "../../headers.yaml#/X-Rate-Limit-Remaining"
       X-Rate-Limit-Reset:
         "$ref": "../../headers.yaml#/X-Rate-Limit-Reset"
-      Link:
-        "$ref": "../../headers.yaml#/Link"
+    content:
+      application/json:
+        schema:
+          type: object
+          description: Map of locale code to skeleton string.
+          additionalProperties:
+            type: string
+          example:
+            pl: "{number, plural, offset:0 one{} few{} many{} other{}}"
+            ar: "{number, plural, offset:0 zero{} one{} two{} few{} many{} other{}}"
   '400':
     "$ref": "../../responses.yaml#/400"
   '401':
     "$ref": "../../responses.yaml#/401"
   '403':
     "$ref": "../../responses.yaml#/403"
-  '404':
-    "$ref": "../../responses.yaml#/404"
   '422':
-    description: >-
-      Unprocessable entity. Returned when the source string is not valid ICU
-      message format syntax. The response body contains an `error` field with
-      a human-readable description of the parse failure. Correct the ICU
-      syntax in the source string and retry.
+    description: |
+      The request could not be processed. Returned when:
+      - `content` is not a string or exceeds 100,000 characters;
+      - `locale_codes` is not an array of strings, contains more than
+        1,200 entries, or any entry exceeds 100 characters;
+      - the ICU content fails to parse;
+      - the content is too deeply nested (more than 5 levels of
+        plural/select/selectordinal with `keep_content=true`, or the
+        parser stack overflows); or
+      - the combined skeleton output across all locales exceeds 2 MB.
     content:
       application/json:
         schema:
           type: object
-          title: icu/skeleton/error
           properties:
             error:
               type: string
-              description: Human-readable description of the ICU message format parse failure.
-              example: "Expected \"#\" but \"x\" found."
+              description: Description of the error.
+          required:
+            - error
+          example:
+            error: "Expected \"{\" but found \"n\""
   '429':
     "$ref": "../../responses.yaml#/429"
 x-cli-version: '2.9'
