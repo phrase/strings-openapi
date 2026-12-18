@@ -39,7 +39,10 @@ requestBody:
           translatable_id: abcd1234cdef1234abcd1234cdef1234
 responses:
   '202':
-    description: Accepted
+    description: >
+      Accepted. If the run covers 50,000 or more source translations it is
+      not started, and the response already has `status` `error` and an
+      `error` reason such as `Too many Translations: 52000`.
     content:
       application/json:
         schema:

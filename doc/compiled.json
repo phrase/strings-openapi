@@ -3227,7 +3227,7 @@
           "error": {
             "type": "string",
             "nullable": true,
-            "description": "Error message. `null` unless the job's status is `error`."
+            "description": "Reason the job failed. `null` unless the job's status is `error`. A run that covers too many source translations is not started and gets the status `error` with the reason `Too many Translations: <count>`. The limit is 50,000 source translations (runs with 50,000 or more are not started).\n"
           },
           "created_at": {
             "type": "string",
@@ -17183,7 +17183,7 @@
         },
         "responses": {
           "202": {
-            "description": "Accepted",
+            "description": "Accepted. If the run covers 50,000 or more source translations it is not started, and the response already has `status` `error` and an `error` reason such as `Too many Translations: 52000`.\n",
             "content": {
               "application/json": {
                 "schema": {

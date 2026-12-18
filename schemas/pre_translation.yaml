@@ -31,7 +31,12 @@ pre_translation:
     error:
       type: string
       nullable: true
-      description: Error message. `null` unless the job's status is `error`.
+      description: >
+        Reason the job failed. `null` unless the job's status is `error`.
+        A run that covers too many source translations is not started and
+        gets the status `error` with the reason `Too many Translations: <count>`.
+        The limit is 50,000 source translations (runs with 50,000 or more are
+        not started).
     created_at:
       type: string
       format: date-time
