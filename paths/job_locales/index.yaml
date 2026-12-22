@@ -12,6 +12,15 @@ parameters:
 - "$ref": "../../parameters.yaml#/per_page"
 - "$ref": "../../parameters.yaml#/branch"
 - "$ref": "../../parameters.yaml#/include_annotations"
+- description: Only return job locales for these locale ids.
+  name: locale_ids
+  in: query
+  example:
+    - abcd1234cdef1234abcd1234cdef1234
+  schema:
+    type: array
+    items:
+      type: string
 responses:
   '200':
     description: OK

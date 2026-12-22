@@ -3902,6 +3902,7 @@
               },
               "keys": {
                 "type": "array",
+                "description": "Returned as `null` when `omit_translation_keys=true` is supplied on the request.",
                 "items": {
                   "$ref": "#/components/schemas/key_preview"
                 }
@@ -4239,9 +4240,6 @@
           "message": {
             "type": "string"
           },
-          "job_id": {
-            "type": "string"
-          },
           "user": {
             "$ref": "#/components/schemas/user_preview"
           },
@@ -4258,19 +4256,32 @@
             "items": {
               "$ref": "#/components/schemas/user_preview"
             }
+          },
+          "locales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/locale_preview"
+            }
           }
         },
         "example": {
           "id": "abcd1234cdef1234abcd1234cdef1234",
           "message": "Some message...",
-          "job_id": "abcd1234cdef1234abcd1234cdef1234",
           "user": {
             "id": "abcd1234cdef1234abcd1234cdef1234",
             "username": "joe.doe",
             "name": "Joe Doe"
           },
           "created_at": "2015-01-28T09:52:53Z",
-          "updated_at": "2015-01-28T09:52:53Z"
+          "updated_at": "2015-01-28T09:52:53Z",
+          "mentioned_users": [],
+          "locales": [
+            {
+              "id": "abcd1234cdef1234abcd1234cdef1234",
+              "name": "English",
+              "code": "en-GB"
+            }
+          ]
         }
       },
       "branch": {
@@ -12443,7 +12454,7 @@
             "$ref": "#/components/parameters/job_state"
           },
           {
-            "description": "Filter by multiple job states at once. Accepted values are the same as `state`. When supplied, `state` is ignored. Rejected with `400 Bad Request` if any value is unknown.",
+            "description": "Filter by multiple job states at once. Accepted values are the same as `state`. If `state` is also given, both filters apply. Rejected with `400 Bad Request` if any value is unknown.",
             "name": "states",
             "in": "query",
             "example": [
@@ -12468,6 +12479,16 @@
           },
           {
             "$ref": "#/components/parameters/job_updated_since"
+          },
+          {
+            "description": "When `true`, lists jobs of the main project and all of its branches. Ignored when `branch` is given.",
+            "name": "include_branches",
+            "in": "query",
+            "example": true,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -12729,6 +12750,21 @@
             "$ref": "#/components/parameters/job_state"
           },
           {
+            "description": "Filter by multiple job states at once. Accepted values are the same as `state`. If `state` is also given, both filters apply. Rejected with `400 Bad Request` if any value is unknown.",
+            "name": "states",
+            "in": "query",
+            "example": [
+              "in_progress",
+              "completed"
+            ],
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
             "$ref": "#/components/parameters/job_updated_since"
           }
         ],
@@ -12982,6 +13018,21 @@
                     "type": "string",
                     "nullable": true,
                     "example": "https://example.atlassian.net/browse/FOO"
+                  },
+                  "source_locale_id": {
+                    "description": "The API id of the source language. Omit to keep the current source locale; send an empty string to reset it to the project's default locale.",
+                    "type": "string",
+                    "example": "abcd1234cdef1234abcd1234cdef1234"
+                  },
+                  "translation_key_ids": {
+                    "description": "ids of keys the job should contain. Replaces the job's keys; keys not listed are removed from the job. Omit to keep the current keys.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "abcd1234cdef1234abcd1234cdef1234"
+                    ]
                   },
                   "target_locale_ids": {
                     "description": "List of target locales for the job.",
@@ -19299,6 +19350,20 @@
           },
           {
             "$ref": "#/components/parameters/include_annotations"
+          },
+          {
+            "description": "Only return job locales for these locale ids.",
+            "name": "locale_ids",
+            "in": "query",
+            "example": [
+              "abcd1234cdef1234abcd1234cdef1234"
+            ],
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         ],
         "responses": {
@@ -31668,7 +31733,7 @@
             "$ref": "#/components/parameters/project_id"
           },
           {
-            "$ref": "#/components/parameters/key_id"
+            "$ref": "#/components/parameters/job_id"
           },
           {
             "$ref": "#/components/parameters/id"

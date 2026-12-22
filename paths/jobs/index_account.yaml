@@ -12,6 +12,17 @@ parameters:
 - "$ref": "../../parameters.yaml#/job_owner"
 - "$ref": "../../parameters.yaml#/job_assignee"
 - "$ref": "../../parameters.yaml#/job_state"
+- description: |-
+    Filter by multiple job states at once. Accepted values are the same as `state`. If `state` is also given, both filters apply. Rejected with `400 Bad Request` if any value is unknown.
+  name: states
+  in: query
+  example:
+    - in_progress
+    - completed
+  schema:
+    type: array
+    items:
+      type: string
 - "$ref": "../../parameters.yaml#/job_updated_since"
 responses:
   '200':
