@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.40.0](https://github.com/phrase/strings-openapi/compare/ruby-v4.39.0...ruby-v4.40.0) (2026-12-22)
+
+
+### Features
+
+* **API:** add git_access_token to repo syncs ([#1469](https://github.com/phrase/strings-openapi/issues/1469)) ([30406ae](https://github.com/phrase/strings-openapi/commit/30406ae8d83c2381c1ddd77776f31782b3287463))
+
+
+### Bug Fixes
+
+* **API:** correct automation path parameters and align automation schemas ([#1457](https://github.com/phrase/strings-openapi/issues/1457)) ([820374b](https://github.com/phrase/strings-openapi/commit/820374b7181f2a71d68f6387782bd79a6900cb06))
+* **API:** correct screenshot marker update/delete paths and marker schema ([#1456](https://github.com/phrase/strings-openapi/issues/1456)) ([6ad7f4f](https://github.com/phrase/strings-openapi/commit/6ad7f4f7e8e999cb21a21254432c8a52a691dcc8))
+* **Ruby:** read Pagination header when Link header is missing ([#1446](https://github.com/phrase/strings-openapi/issues/1446)) ([a4e21b9](https://github.com/phrase/strings-openapi/commit/a4e21b916e5c8730073b5114b0419eec8bb8b17f))
+
 ## [4.39.0](https://github.com/phrase/strings-openapi/compare/ruby-v4.38.0...ruby-v4.39.0) (2026-12-16)
 
 
