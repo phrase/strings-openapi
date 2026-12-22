@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.44.1](https://github.com/phrase/strings-openapi/compare/go-v4.44.0...go-v4.44.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **API:** mark id as required in response schemas ([#1468](https://github.com/phrase/strings-openapi/issues/1468)) ([7f520cc](https://github.com/phrase/strings-openapi/commit/7f520cc4a7f5deef42b63502e6d4c4631d8ddc85))
+
 ## [4.44.0](https://github.com/phrase/strings-openapi/compare/go-v4.43.1...go-v4.44.0) (2026-12-22)
 
 
