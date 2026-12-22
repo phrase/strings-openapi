@@ -1,6 +1,6 @@
 module Phrase
   class Response
-    attr_reader :data
+    attr_reader :data, :current_page, :per_page, :previous_page, :total_count, :total_pages
 
     def initialize(data, headers)
       @data = data
@@ -16,6 +16,8 @@ module Phrase
           @next_page = CGI.parse(URI.parse(next_page_link.target_uri).query)["page"]&.first&.to_i
         end
       end
+
+      parse_pagination_header(headers["pagination"])
     end
 
     def method_missing(method, *args, &block)
@@ -36,6 +38,23 @@ module Phrase
 
     def paginated?
       @paginated
+    end
+
+    private
+
+    # Non-GET list endpoints (e.g. search) send only the Pagination header, no Link header.
+    def parse_pagination_header(header)
+      pagination = JSON.parse(header.to_s)
+      # Ignore headers without page info, e.g. {"total_count":n,"affected":n} from batch endpoints
+      return unless pagination.is_a?(Hash) && pagination["current_page"].is_a?(Integer)
+
+      @paginated = true
+      @current_page, @per_page, @previous_page, @total_count, @total_pages, next_page =
+        pagination.values_at("current_page", "current_per_page", "previous_page", "total_count", "total_pages_count", "next_page")
+                  .map { |value| value if value.is_a?(Integer) }
+      @next_page ||= next_page
+    rescue JSON::ParserError
+      # missing or invalid header
     end
   end
 end
