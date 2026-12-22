@@ -2,6 +2,8 @@
 webhook:
   type: object
   title: webhook
+  required:
+    - id
   properties:
     id:
       type: string

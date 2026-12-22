@@ -2,6 +2,8 @@
 job_comment:
   type: object
   title: job_comment
+  required:
+    - id
   properties:
     id:
       type: string

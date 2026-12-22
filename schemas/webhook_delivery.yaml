@@ -2,6 +2,8 @@
 webhook_delivery:
   type: object
   title: webhook delivery
+  required:
+    - id
   properties:
     id:
       type: string

@@ -2,6 +2,8 @@
 release_trigger:
   type: object
   title: release_trigger
+  required:
+    - id
   properties:
     id:
       type: string

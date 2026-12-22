@@ -2,6 +2,8 @@
 key_preview:
   type: object
   title: key_preview
+  required:
+    - id
   properties:
     id:
       type: string

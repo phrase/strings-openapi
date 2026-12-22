@@ -2,6 +2,8 @@
 organization_job_template:
   type: object
   title: organization_job_template
+  required:
+    - id
   properties:
     id:
       type: string

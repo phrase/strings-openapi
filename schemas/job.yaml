@@ -2,6 +2,8 @@
 job:
   type: object
   title: job
+  required:
+    - id
   properties:
     id:
       type: string

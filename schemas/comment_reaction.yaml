@@ -2,6 +2,8 @@
 comment_reaction:
   type: object
   title: comment_reaction
+  required:
+    - id
   properties:
     id:
       type: string

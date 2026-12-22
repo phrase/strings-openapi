@@ -2,6 +2,8 @@
 comment:
   type: object
   title: comment
+  required:
+    - id
   properties:
     id:
       type: string

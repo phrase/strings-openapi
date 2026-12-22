@@ -2,6 +2,8 @@
 distribution:
   type: object
   title: distribution
+  required:
+    - id
   properties:
     id:
       type: string

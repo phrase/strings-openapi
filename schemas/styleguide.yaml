@@ -2,6 +2,8 @@
 styleguide:
   type: object
   title: styleguide
+  required:
+    - id
   properties:
     id:
       type: string

@@ -2,6 +2,8 @@
 locale_team_preview:
   type: object
   title: locale_team_preview
+  required:
+    - id
   properties:
     id:
       type: string

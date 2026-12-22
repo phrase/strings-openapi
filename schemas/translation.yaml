@@ -2,6 +2,8 @@
 translation:
   type: object
   title: translation
+  required:
+    - id
   properties:
     id:
       type: string

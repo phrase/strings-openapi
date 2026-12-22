@@ -2,6 +2,8 @@
 automation_event:
   type: object
   title: automation_event
+  required:
+    - id
   properties:
     id:
       type: string
