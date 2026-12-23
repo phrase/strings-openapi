@@ -9,8 +9,6 @@ job_comment:
       type: string
     message:
       type: string
-    job_id:
-      type: string
     user:
       "$ref": "./user_preview.yaml#/user_preview"
     created_at:
@@ -23,13 +21,21 @@ job_comment:
       type: array
       items:
         "$ref": "./user_preview.yaml#/user_preview"
+    locales:
+      type: array
+      items:
+        "$ref": "./locale_preview.yaml#/locale_preview"
   example:
     id: abcd1234cdef1234abcd1234cdef1234
     message: Some message...
-    job_id: abcd1234cdef1234abcd1234cdef1234
     user:
       id: abcd1234cdef1234abcd1234cdef1234
       username: joe.doe
       name: Joe Doe
     created_at: '2015-01-28T09:52:53Z'
     updated_at: '2015-01-28T09:52:53Z'
+    mentioned_users: []
+    locales:
+      - id: abcd1234cdef1234abcd1234cdef1234
+        name: English
+        code: en-GB
